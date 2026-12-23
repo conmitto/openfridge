@@ -111,10 +111,9 @@ export default function KioskClient({
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    amount: cartTotal,
                     machineId: machine.id,
                     items: cart.map((c) => ({
-                        name: c.inventory.item_name,
+                        inventoryId: c.inventory.id,
                         qty: c.quantity,
                     })),
                 }),
@@ -136,10 +135,9 @@ export default function KioskClient({
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    amount: cartTotal,
                     machineId: machine.id,
                     items: cart.map((c) => ({
-                        name: c.inventory.item_name,
+                        inventoryId: c.inventory.id,
                         qty: c.quantity,
                     })),
                     contact,
@@ -169,13 +167,6 @@ export default function KioskClient({
                 body: JSON.stringify({
                     paymentIntentId,
                     contact,
-                    machineId: machine.id,
-                    items: cart.map((c) => ({
-                        inventoryId: c.inventory.id,
-                        name: c.inventory.item_name,
-                        qty: c.quantity,
-                        total: Number(c.inventory.price) * c.quantity,
-                    })),
                 }),
             });
             const data = await res.json();

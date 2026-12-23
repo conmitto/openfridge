@@ -9,8 +9,20 @@ export async function GET(
         const { id: machineId } = await params;
         const supabase = await createClient();
 
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+        const { data: machine } = await supabase
+            .from("machines")
+            .select("id")
+            .eq("id", machineId)
+            .eq("owner_id", user.id)
+            .maybeSingle();
+        if (!machine) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
         const { searchParams } = new URL(req.url);
-        const limit = Math.min(parseInt(searchParams.get("limit") ?? "50"), 100);
+        const requested = parseInt(searchParams.get("limit") ?? "50");
+        const limit = Math.min(Number.isFinite(requested) && requested > 0 ? requested : 50, 100);
 
         const { data, error } = await supabase
             .from("door_access_logs")
@@ -20,12 +32,11 @@ export async function GET(
             .limit(limit);
 
         if (error) {
-            return NextResponse.json({ error: error.message }, { status: 500 });
+            return NextResponse.json({ error: "Failed to fetch door logs" }, { status: 500 });
         }
 
         return NextResponse.json({ logs: data ?? [] });
-    } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : "Failed to fetch door logs";
-        return NextResponse.json({ error: message }, { status: 500 });
+    } catch {
+        return NextResponse.json({ error: "Failed to fetch door logs" }, { status: 500 });
     }
 }
