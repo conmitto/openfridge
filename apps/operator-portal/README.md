@@ -66,6 +66,10 @@ npm run lint
 npm run build
 ```
 
+## Currency
+
+Each org picks the currency its kiosk shows (SGD by default; also USD, MYR, AUD, GBP, EUR). Dock Optimizer stores prices as plain numbers, so the org's currency labels the item prices, the receipt and the staff statement. What Open Fridge charges the operator is separate and in USD; that billing is not built yet.
+
 ## Settings
 
 | Name | What it is |

@@ -2,7 +2,9 @@
 
 Nothing here has been created. Each item costs money or touches shared infrastructure, so it waits for a go-ahead. Prices are not given here because they haven't been checked.
 
-## Recommendation: its own resource group and its own SQL server
+## Decision (2026-12-23): its own resource group and its own SQL server
+
+Chosen: option B below.
 
 The plan doc put the database on the existing Dock Optimizer SQL server (`dockoptimizerdbserver`). Since then the goal is sharper: Open Fridge should not be able to affect Dock Optimizer. That points to a separate logical SQL server.
 
@@ -11,7 +13,7 @@ The plan doc put the database on the existing Dock Optimizer SQL server (`dockop
 | Isolation | Shares the server admin login and server-level firewall rules with the production `DockOptimizer` database. A firewall rule added for Open Fridge opens the network path to production too (a password is still needed) | Nothing shared. Its admin, firewall and backups touch only Open Fridge |
 | Cost | The database only | The same: a logical server has no charge of its own; the database is billed by its tier |
 | Work | One database, one contained user | One more server to know about |
-| Pick | | **B** |
+| Pick | | **B (chosen)** |
 
 Everything below assumes B, in `centralus` to sit near Dock Optimizer, whose API it calls on every tap.
 
