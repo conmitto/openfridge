@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
         const cart = await priceCart(createAdminClient(), machineId, items, { checkStock: true });
         const amount = cart.totalCents / 100;
 
-        const apiKey = process.env.COINBASE_COMMERCE_API_KEY;
+        const apiKey = process.env.COINBASE_COMMERCE_API_KEY?.trim();
 
         if (!apiKey) {
             // Fallback: return a demo URL if no API key configured
