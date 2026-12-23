@@ -24,9 +24,15 @@ export default function MachinesClient({ initialMachines }: MachinesClientProps)
         e.preventDefault();
         setLoading(true);
 
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+            setLoading(false);
+            return;
+        }
+
         const { data, error } = await supabase
             .from("machines")
-            .insert({ name, location, status: "active" })
+            .insert({ name, location, status: "active", owner_id: user.id })
             .select()
             .single();
 

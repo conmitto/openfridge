@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { priceCart, CartError } from "@/lib/kioskCart";
 
 const COINBASE_API = "https://api.commerce.coinbase.com/charges";
 
 export async function POST(req: NextRequest) {
     try {
-        const { amount, machineId, items, contact } = await req.json();
-
-        if (!amount || amount <= 0) {
-            return NextResponse.json(
-                { error: "Invalid amount" },
-                { status: 400 }
-            );
-        }
+        const { machineId, items, contact } = await req.json();
+        // Priced from the database; the browser's total is ignored.
+        const cart = await priceCart(createAdminClient(), machineId, items, { checkStock: true });
+        const amount = cart.totalCents / 100;
 
         const apiKey = process.env.COINBASE_COMMERCE_API_KEY;
 
@@ -33,9 +31,7 @@ export async function POST(req: NextRequest) {
             },
             body: JSON.stringify({
                 name: "OpenFridge Purchase",
-                description: items
-                    ?.map((i: { name: string; qty: number }) => `${i.qty}x ${i.name}`)
-                    .join(", "),
+                description: cart.lines.map((l) => `${l.qty}x ${l.name}`).join(", "),
                 pricing_type: "fixed_price",
                 local_price: {
                     amount: amount.toFixed(2),
@@ -60,6 +56,9 @@ export async function POST(req: NextRequest) {
             hostedUrl: data.hosted_url,
         });
     } catch (err: unknown) {
+        if (err instanceof CartError) {
+            return NextResponse.json({ error: err.message }, { status: 400 });
+        }
         const message = err instanceof Error ? err.message : "Charge creation failed";
         console.error("Coinbase Commerce error:", message);
         return NextResponse.json({ error: message }, { status: 500 });

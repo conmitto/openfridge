@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { priceCart, encodeCart, CartError } from "@/lib/kioskCart";
 
 let _stripe: Stripe | null = null;
 function getStripe() {
@@ -9,38 +11,36 @@ function getStripe() {
     return _stripe;
 }
 
+/**
+ * POST /api/checkout/stripe
+ * Body: { machineId, items: [{ inventoryId, qty }] }
+ * The amount is priced here from the database; the browser's total is ignored.
+ */
 export async function POST(req: NextRequest) {
     try {
-        const { amount, machineId, items } = await req.json();
-
-        if (!amount || amount <= 0) {
-            return NextResponse.json(
-                { error: "Invalid amount" },
-                { status: 400 }
-            );
-        }
+        const { machineId, items } = await req.json();
+        const cart = await priceCart(createAdminClient(), machineId, items, { checkStock: true });
 
         const paymentIntent = await getStripe().paymentIntents.create({
-            amount: Math.round(amount * 100), // Convert dollars to cents
+            amount: cart.totalCents,
             currency: "usd",
-            automatic_payment_methods: {
-                enabled: true,
-            },
+            automatic_payment_methods: { enabled: true },
             metadata: {
                 machineId,
-                items: JSON.stringify(
-                    items?.map((i: { name: string; qty: number }) => `${i.qty}x ${i.name}`)
-                ),
+                cart: encodeCart(cart.lines),
             },
         });
 
         return NextResponse.json({
             clientSecret: paymentIntent.client_secret,
             paymentIntentId: paymentIntent.id,
+            amount: cart.totalCents / 100,
         });
     } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : "Payment failed";
-        console.error("Stripe error:", message);
-        return NextResponse.json({ error: message }, { status: 500 });
+        if (err instanceof CartError) {
+            return NextResponse.json({ error: err.message }, { status: 400 });
+        }
+        console.error("Stripe error:", err instanceof Error ? err.message : err);
+        return NextResponse.json({ error: "Payment could not be started" }, { status: 500 });
     }
 }

@@ -419,7 +419,7 @@ const features = [
   {
     icon: Lock,
     title: "Smart Lock Integration",
-    desc: "Connect USB or WiFi smart locks. Fridge unlocks automatically after payment, re-locks on timer.",
+    desc: "Coming soon: connect a smart lock so the fridge opens after payment and locks itself again.",
     bgColor: "rgba(16,185,129,0.1)",
     iconColor: "#10b981",
     shadow: "0 4px 15px rgba(16,185,129,0.15)",
@@ -450,8 +450,8 @@ const features = [
   },
   {
     icon: Shield,
-    title: "Multi-Tenant Security",
-    desc: "Each operator sees only their own kiosks. Supabase Auth with row-level security out of the box.",
+    title: "Your Own Kiosks",
+    desc: "Each operator signs in to manage their own kiosks, inventory and sales.",
     bgColor: "rgba(6,182,212,0.1)",
     iconColor: "#06b6d4",
     shadow: "0 4px 15px rgba(6,182,212,0.15)",
@@ -462,7 +462,7 @@ const howItWorks = [
   {
     icon: Package,
     title: "Install & Connect",
-    desc: "Place an iPad on your fridge. Add a smart lock if you want auto-unlock. No complex wiring needed.",
+    desc: "Place an iPad on your fridge. No complex wiring needed.",
     bgColor: "rgba(59,130,246,0.1)",
     iconColor: "#3b82f6",
     shadow: "0 6px 20px rgba(59,130,246,0.15)",

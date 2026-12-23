@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export interface UnlockResult {
     unlocked: boolean;
@@ -15,7 +15,7 @@ export interface UnlockResult {
  */
 export async function unlockMachine(machineId: string): Promise<UnlockResult> {
     try {
-        const supabase = await createClient();
+        const supabase = createAdminClient();
 
         // Get machine lock config
         const { data: machine, error } = await supabase

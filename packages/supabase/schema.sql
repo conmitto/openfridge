@@ -79,7 +79,9 @@ CREATE TABLE IF NOT EXISTS api_keys (
 
 CREATE INDEX idx_api_keys_user_id ON api_keys(user_id);
 
--- ── Row Level Security (open for now) ───────────────────────
+-- ── Row Level Security ─────────────────────────────────────
+-- The allow-all policies below are replaced by migrations/2026-12-23-lock-down-rls.sql.
+-- Run that file after this one on any new database.
 ALTER TABLE machines ENABLE ROW LEVEL SECURITY;
 ALTER TABLE inventory ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sales ENABLE ROW LEVEL SECURITY;
