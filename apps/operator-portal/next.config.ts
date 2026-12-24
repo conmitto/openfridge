@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PRIVATE_PATHS } from "./src/lib/site";
 
 const securityHeaders = [
     { key: "X-Frame-Options", value: "DENY" },
@@ -13,7 +14,13 @@ const nextConfig: NextConfig = {
     output: "standalone",
     poweredByHeader: false,
     async headers() {
-        return [{ source: "/:path*", headers: securityHeaders }];
+        return [
+            { source: "/:path*", headers: securityHeaders },
+            ...PRIVATE_PATHS.flatMap((p) => [p, `${p}/:path*`]).map((source) => ({
+                source,
+                headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+            })),
+        ];
     },
 };
 

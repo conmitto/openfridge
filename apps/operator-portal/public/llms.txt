@@ -1,0 +1,18 @@
+# Open Fridge
+
+> Turns an office fridge into a staff-pass kiosk. Staff tap their pass on an iPad by the fridge, choose what they take, and go. The operator gets a statement of what each person took at month end.
+
+Open Fridge runs the screen. Items, prices, stock and reports live in the operator's Dock Optimizer account.
+
+## How it works
+
+- Put an iPad and a USB pass reader on the fridge.
+- Link the kiosk to a storage location in Dock Optimizer and import the staff list.
+- The first tap asks for a staff ID once; after that, a tap is enough.
+- The statement shows what each person took, at the price on the day, with a CSV for billing by cost centre.
+- Each operator signs in to manage their own kiosks and staff list.
+- The kiosk doesn't use the iPad camera unless the operator turns it on for that kiosk.
+
+## Pages
+
+- [Home](https://open-fridge.com/): what Open Fridge is and how to set it up
