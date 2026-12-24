@@ -1,0 +1,33 @@
+import "server-only";
+import { cookies, headers } from "next/headers";
+import { db } from "./db";
+import { decryptSecret, sha256Hex } from "./secrets";
+
+export const KIOSK_COOKIE = "of_kiosk";
+
+/** The paired kiosk behind this request's device cookie, or null. */
+export async function currentKiosk() {
+    const token = (await cookies()).get(KIOSK_COOKIE)?.value;
+    if (!token) return null;
+    const kiosk = await db.kiosk.findUnique({
+        where: { deviceTokenHash: sha256Hex(token) },
+        include: { org: { select: { id: true, name: true, currency: true, staffKeyCipher: true } } },
+    });
+    return kiosk && kiosk.active ? kiosk : null;
+}
+
+export function kioskKey(kiosk: { doKeyCipher: string }): string {
+    return decryptSecret(kiosk.doKeyCipher);
+}
+
+/**
+ * Kiosk writes accept only same-origin requests. The device cookie is
+ * SameSite=Strict as well; this is the second lock on the same door.
+ */
+export async function sameOrigin(): Promise<boolean> {
+    const h = await headers();
+    const origin = h.get("origin");
+    const host = h.get("x-forwarded-host") ?? h.get("host");
+    if (!origin || !host) return false;
+    try { return new URL(origin).host === host; } catch { return false; }
+}

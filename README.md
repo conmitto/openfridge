@@ -1,26 +1,23 @@
-# 🧊 OpenFridge — Autonomous Vending Kiosk
+# 🧊 OpenFridge
 
-A modern, tablet-based autonomous vending kiosk platform with AI-powered item recognition, voice interaction, and seamless payments.
+A staff-pass kiosk for office fridges: tap a pass, take what you need, and the company gets one statement a month.
 
 ## Architecture
 
+Open Fridge is the kiosk screen and a small operator portal. Stock, prices, people and every take live in the operator's Dock Optimizer inventory account, reached only through its kiosk and staff-list API keys.
+
 | Component | Stack | Location |
 |---|---|---|
-| **Operator Portal** | Next.js 14 · Tailwind CSS · Supabase | `apps/operator-portal` |
-| **Kiosk App** | React Native (Expo) · iPad Landscape | `apps/kiosk` |
-| **Shared Supabase** | TypeScript client & types | `packages/supabase` |
+| **Portal and kiosk screen** | Next.js 16 · Prisma on SQL Server · Auth.js | `apps/operator-portal` |
+| **Kiosk App (earlier prototype)** | React Native (Expo) | `apps/kiosk` |
+
+How it works, local setup and settings: [`apps/operator-portal/README.md`](apps/operator-portal/README.md). What to create in Azure: [`docs/azure-resources.md`](docs/azure-resources.md).
 
 ## Getting Started
 
 ```bash
-# Install all dependencies
 npm install
-
-# Run the Operator Portal
 npm run dev:portal
-
-# Run the Kiosk App
-npm run dev:kiosk
 ```
 
 ## Phases

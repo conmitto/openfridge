@@ -1,0 +1,160 @@
+// Open Fridge keeps only what the kiosk frontend owns: operator logins, the
+// operator's org, its kiosks, tap sessions and the record of badge links.
+// Stock, prices, people and every take live in Dock Optimizer and are reached
+// only through its /api/v1 kiosk and consumers routes.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+// ── Auth.js (operator logins) ─────────────────────────────────────────────
+
+model User {
+  id            String       @id @default(cuid())
+  name          String?
+  email         String       @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime     @default(now())
+  accounts      Account[]
+  sessions      Session[]
+  membership    Membership?
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.NVarChar(Max)
+  access_token      String? @db.NVarChar(Max)
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.NVarChar(Max)
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ── Operator org ──────────────────────────────────────────────────────────
+
+model Org {
+  id             String       @id @default(cuid())
+  name           String       @db.NVarChar(120)
+  // ISO 4217 code used to label prices. Dock Optimizer stores numbers only.
+  currency       String       @default("SGD") @db.VarChar(3)
+  // The Dock Optimizer staff-list key (scope "consumers"), AES-256-GCM
+  // encrypted with OF_ENCRYPTION_KEY. Never sent to a browser.
+  staffKeyCipher String?      @db.NVarChar(1000)
+  createdAt      DateTime     @default(now())
+  members        Membership[]
+  kiosks         Kiosk[]
+  badgeLinks     BadgeLink[]
+}
+
+model Membership {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  orgId     String
+  role      String   @default("owner") @db.VarChar(20)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org       Org      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+// ── Kiosks ────────────────────────────────────────────────────────────────
+
+model Kiosk {
+  id                  String       @id @default(cuid())
+  orgId               String
+  name                String       @db.NVarChar(80)
+  // The Dock Optimizer kiosk key (scope "kiosk", bound to one storage
+  // location there), encrypted like Org.staffKeyCipher.
+  doKeyCipher         String       @db.NVarChar(1000)
+  doStorageLocationId Int
+  doLocationName      String       @db.NVarChar(200)
+  // SHA-256 of the device token in the paired iPad's cookie. Re-pairing
+  // replaces it, so the old device stops working at once.
+  deviceTokenHash     String?      @unique @db.VarChar(64)
+  pairedAt            DateTime?
+  pairingCodeHash     String?      @db.VarChar(64)
+  pairingExpiresAt    DateTime?
+  cameraEnabled       Boolean      @default(false)
+  active              Boolean      @default(true)
+  createdAt           DateTime     @default(now())
+  org                 Org          @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  sessions            TapSession[]
+  badgeLinks          BadgeLink[]
+
+  @@index([orgId])
+}
+
+// One tap of a pass. A take is posted at most once per session: the
+// idempotency key is made here, so a retry from a flaky iPad replays.
+model TapSession {
+  id             String    @id @default(cuid())
+  kioskId        String
+  // open → taken | cancelled | expired; enrolling → open after a badge link
+  status         String    @db.VarChar(12)
+  consumerId     Int?
+  consumerName   String?   @db.NVarChar(120)
+  // Only while enrolling: the keyed badge hash waiting to be linked.
+  pendingBadge   String?   @db.VarChar(64)
+  enrolAttempts  Int       @default(0)
+  idempotencyKey String    @unique @db.VarChar(100)
+  // The cart as first sent for posting. A retry posts these lines again,
+  // whatever the screen sends, so a lost reply can't become a second take.
+  takeLines      String?   @db.NVarChar(4000)
+  takeId         Int?
+  total          Decimal?  @db.Decimal(18, 4)
+  startedAt      DateTime  @default(now())
+  expiresAt      DateTime
+  endedAt        DateTime?
+  kiosk          Kiosk     @relation(fields: [kioskId], references: [id], onDelete: Cascade)
+
+  @@index([kioskId, startedAt])
+}
+
+// Every pass linked at a kiosk, so the facility manager can see and undo it.
+model BadgeLink {
+  id              String    @id @default(cuid())
+  orgId           String
+  kioskId         String?
+  consumerId      Int
+  externalStaffId String    @db.NVarChar(64)
+  consumerName    String    @db.NVarChar(120)
+  linkedAt        DateTime  @default(now())
+  undoneAt        DateTime?
+  undoneByUserId  String?
+  org             Org       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  kiosk           Kiosk?    @relation(fields: [kioskId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([orgId, linkedAt])
+  @@index([kioskId, linkedAt])
+}
