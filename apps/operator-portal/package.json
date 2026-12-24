@@ -21,6 +21,7 @@
     "next": "16.1.6",
     "next-auth": "^5.0.0-beta.32",
     "nodemailer": "^7.0.13",
+    "posthog-js": "^1.467.13",
     "prisma": "^6.19.3",
     "react": "19.2.3",
     "react-dom": "19.2.3",
