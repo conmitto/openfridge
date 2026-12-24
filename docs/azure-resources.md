@@ -46,3 +46,5 @@ No new Azure resources. For each operator org, a Dock Optimizer SuperAdmin turns
 
 - Which Dock Optimizer company does an operator use: one per customer that we set up, or one they sign up for?
 - Singapore taps reach `centralus` and back for each call. The staging catalog answered in about 0.2 s from the development machine on 2026-12-23; measure from Singapore before deciding the region.
+
+The order to create these in, the settings each one needs, and how to move DNS and roll back: [cutover-runbook.md](cutover-runbook.md).
