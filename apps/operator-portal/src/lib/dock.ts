@@ -16,6 +16,17 @@ export interface DockResult<T> {
 
 const TIMEOUT_MS = 8000;
 
+/**
+ * Development only: wait this long before each call, to feel the kiosk as it would be with Dock
+ * Optimizer far away (Singapore to Central US is about 197 ms a round trip; see docs/latency.md).
+ * Ignored in production builds, so a stray setting can never slow a real kiosk.
+ */
+export function simulatedLatencyMs(env: Record<string, string | undefined> = process.env): number {
+    if (env.NODE_ENV === "production") return 0;
+    const ms = Number(env.DOCK_SIMULATED_LATENCY_MS);
+    return Number.isFinite(ms) && ms > 0 ? Math.min(ms, 5000) : 0;
+}
+
 export async function dockCall<T>(
     key: string,
     method: "GET" | "POST" | "PUT" | "DELETE",
@@ -27,6 +38,8 @@ export async function dockCall<T>(
         throw new Error("Open Fridge calls only the kiosk and consumers routes");
     }
     const base = requireEnv("DOCK_OPTIMIZER_BASE_URL").replace(/\/+$/, "");
+    const delay = simulatedLatencyMs();
+    if (delay) await new Promise((r) => setTimeout(r, delay));
     let res: Response;
     try {
         res = await fetch(base + path, {
@@ -73,6 +86,8 @@ export interface Catalog {
     storageLocationName: string;
     facilityId: number | null;
     items: CatalogItem[];
+    /** The org's sale-price currency, set in Dock Optimizer. Absent from older versions. */
+    currency?: string | null;
 }
 
 export interface Person {
@@ -106,6 +121,24 @@ export interface TakeResult {
     total: number;
     unpricedUnits: number;
     createdUtc: string;
+    settlement?: string | null;
+    identifiedBy?: string | null;
+    currency?: string | null;
+}
+
+/** How the person at the kiosk was known, as Dock Optimizer records it on the take. */
+export type IdentifiedBy = "badge" | "staff_id" | "id_check" | "none";
+
+export interface ReturnResult {
+    returnId: number;
+    takeId: number;
+    idempotencyKey: string;
+    consumerId: number;
+    lines: { sku: string; name: string; quantity: number; unitPrice: number | null; amount: number | null }[];
+    amount: number;
+    unpricedUnits: number;
+    createdUtc: string;
+    currency?: string | null;
 }
 
 export interface Statement {
@@ -116,6 +149,8 @@ export interface Statement {
     units: number;
     amount: number;
     unpricedUnits: number;
+    /** The org's sale-price currency in Dock Optimizer. Absent from older versions. */
+    currency?: string | null;
     consumers: {
         consumerId: number;
         externalStaffId: string;

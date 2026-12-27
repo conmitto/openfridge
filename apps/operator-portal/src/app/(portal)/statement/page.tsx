@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireOrg } from "@/lib/operator";
-import { formatMoney } from "@/lib/money";
+import { currencyOf, formatMoney } from "@/lib/money";
 import { loadStatement, monthOrCurrent } from "@/lib/statement";
 import { staffKeyOf } from "@/lib/staffKey";
 
@@ -12,7 +12,7 @@ export default async function StatementPage({ searchParams }: { searchParams: Pr
 
     const r = await loadStatement(key, month);
     const s = r.data;
-    const cur = op.org.currency;
+    const cur = currencyOf(s?.currency, op.org.currency);
 
     return (
         <section style={{ maxWidth: 960, display: "grid", gap: 16 }}>

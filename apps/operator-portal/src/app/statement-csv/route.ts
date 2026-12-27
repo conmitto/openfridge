@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { loadStatement, monthOrCurrent, statementCsv } from "@/lib/statement";
 import { staffKeyOf } from "@/lib/staffKey";
+import { currencyOf } from "@/lib/money";
 
 export async function GET(req: Request) {
     const userId = (await auth())?.user?.id;
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
     const month = monthOrCurrent(new URL(req.url).searchParams.get("month") ?? undefined);
     const r = await loadStatement(key, month);
     if (!r.data) return NextResponse.json({ error: r.error }, { status: 502 });
-    return new NextResponse(statementCsv(r.data, m.org.currency), {
+    return new NextResponse(statementCsv(r.data, currencyOf(r.data.currency, m.org.currency)), {
         headers: {
             "Content-Type": "text/csv; charset=utf-8",
             "Content-Disposition": `attachment; filename="statement-${month}.csv"`,

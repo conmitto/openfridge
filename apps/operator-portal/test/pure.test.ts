@@ -107,3 +107,24 @@ describe("pairing code", () => {
         expect(normalizeCode(" abcd-efgh ")).toBe("ABCDEFGH");
     });
 });
+
+describe("currency", () => {
+    it("takes Dock Optimizer's currency and falls back to the operator's for none or nonsense", async () => {
+        const { currencyOf } = await import("@/lib/money");
+        expect(currencyOf("sgd", "USD")).toBe("SGD");
+        expect(currencyOf(null, "SGD")).toBe("SGD");
+        expect(currencyOf("dollars", "SGD")).toBe("SGD");
+        expect(currencyOf("", "USD")).toBe("USD");
+    });
+});
+
+describe("simulated latency", () => {
+    it("works only outside production, and is capped", async () => {
+        const { simulatedLatencyMs } = await import("@/lib/dock");
+        expect(simulatedLatencyMs({ NODE_ENV: "development", DOCK_SIMULATED_LATENCY_MS: "197" })).toBe(197);
+        expect(simulatedLatencyMs({ NODE_ENV: "production", DOCK_SIMULATED_LATENCY_MS: "197" })).toBe(0);
+        expect(simulatedLatencyMs({ NODE_ENV: "development" })).toBe(0);
+        expect(simulatedLatencyMs({ NODE_ENV: "development", DOCK_SIMULATED_LATENCY_MS: "-5" })).toBe(0);
+        expect(simulatedLatencyMs({ NODE_ENV: "development", DOCK_SIMULATED_LATENCY_MS: "999999" })).toBe(5000);
+    });
+});

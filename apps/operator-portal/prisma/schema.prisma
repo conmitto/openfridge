@@ -120,7 +120,7 @@ model Kiosk {
 model TapSession {
   id             String    @id @default(cuid())
   kioskId        String
-  // open → taken | cancelled | expired; enrolling → open after a badge link
+  // open → taken → undone (from the receipt) | cancelled | expired; enrolling → open after a badge link
   status         String    @db.VarChar(12)
   consumerId     Int?
   consumerName   String?   @db.NVarChar(120)

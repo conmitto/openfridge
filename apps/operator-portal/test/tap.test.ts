@@ -86,7 +86,7 @@ describe("take", () => {
         expect(out.kind).toBe("taken");
         const [, method, path, body, headers] = dock.mock.calls[1];
         expect([method, path]).toEqual(["POST", "/api/v1/kiosk/takes"]);
-        expect(body).toEqual({ consumerId: 7, lines: [{ sku: "COKE", quantity: 2 }] });
+        expect(body).toEqual({ consumerId: 7, lines: [{ sku: "COKE", quantity: 2 }], identifiedBy: "badge" });
         expect(headers["Idempotency-Key"]).toBe(sessions[0].idempotencyKey);
     });
     it("a retry after a lost reply posts the first cart again, whatever the screen sends", async () => {
@@ -164,5 +164,71 @@ describe("enrol", () => {
         for (let i = 0; i < 10; i++) links.push({ id: `x${i}`, kioskId: "k1", linkedAt: new Date() });
         const id = await enrolling();
         expect(await tap.enrol(kiosk, id, "S001")).toMatchObject({ status: 429 });
+    });
+});
+
+describe("how the person was known", () => {
+    const taken = ok(201, { takeId: 41, total: 2.5, unpricedUnits: 0, lines: [] });
+    it("a pass already linked is recorded as a badge", async () => {
+        const id = await openSession();
+        dock.mockResolvedValueOnce(taken);
+        await tap.postTake(kiosk, id, [{ sku: "COKE", quantity: 1 }]);
+        expect((dock.mock.calls[1][3] as { identifiedBy: string }).identifiedBy).toBe("badge");
+    });
+    it("a pass linked in this same tap is recorded as a typed staff ID", async () => {
+        dock.mockResolvedValueOnce(fail(404, "none"));
+        const t = await tap.startTap(kiosk, "0099887766");
+        const id = (t as { sessionId: string }).sessionId;
+        dock.mockResolvedValueOnce(ok(200, { totalCount: 1, limit: 2, offset: 0, consumers: [{ id: 9, externalStaffId: "S001", name: "Priya", isActive: true, hasBadge: false }] }));
+        dock.mockResolvedValueOnce(ok(200, { consumerId: 9, linked: true }));
+        await tap.enrol(kiosk, id, "S001");
+        dock.mockResolvedValueOnce(taken);
+        await tap.postTake(kiosk, id, [{ sku: "COKE", quantity: 1 }]);
+        expect((dock.mock.calls[3][3] as { identifiedBy: string }).identifiedBy).toBe("staff_id");
+    });
+});
+
+describe("undo from the receipt", () => {
+    async function takenSession() {
+        const id = await openSession();
+        dock.mockResolvedValueOnce(ok(201, { takeId: 41, total: 2.5, unpricedUnits: 0, lines: [] }));
+        await tap.postTake(kiosk, id, [{ sku: "COKE", quantity: 1 }]);
+        return id;
+    }
+    const returned = ok(201, { returnId: 5, takeId: 41, amount: 2.5, lines: [{ sku: "COKE", name: "Coke", quantity: 1, unitPrice: 2.5, amount: 2.5 }] });
+
+    it("hands the whole take back with a key made from the take's, and marks the tap undone", async () => {
+        const id = await takenSession();
+        dock.mockResolvedValueOnce(returned);
+        expect(await tap.undoTake(kiosk, id)).toMatchObject({ kind: "undone", result: { amount: 2.5 } });
+        const [key, method, path, , headers] = dock.mock.calls[2];
+        expect([key, method, path]).toEqual(["do_live_kioskkeykioskkey", "POST", "/api/v1/kiosk/takes/41/returns"]);
+        const takeKey = (dock.mock.calls[1][4] as Record<string, string>)["Idempotency-Key"];
+        expect((headers as Record<string, string>)["Idempotency-Key"]).toBe(`${takeKey}-undo`);
+        expect(sessions[0].status).toBe("undone");
+    });
+    it("a retry after a lost reply sends the same key, so Dock Optimizer replays it", async () => {
+        const id = await takenSession();
+        dock.mockResolvedValueOnce(fail(0, "unreachable"));
+        expect(await tap.undoTake(kiosk, id)).toMatchObject({ status: 503, retry: true });
+        dock.mockResolvedValueOnce({ ...returned, replayed: true });
+        expect(await tap.undoTake(kiosk, id)).toMatchObject({ kind: "undone" });
+        const keys = dock.mock.calls.slice(2).map((c) => (c[4] as Record<string, string>)["Idempotency-Key"]);
+        expect(new Set(keys).size).toBe(1);
+    });
+    it("nothing to undo before a take, from another kiosk, or after the window", async () => {
+        const open = await openSession();
+        expect(await tap.undoTake(kiosk, open)).toMatchObject({ status: 410 });
+        const id = await takenSession();
+        expect(await tap.undoTake({ ...kiosk, id: "k2" }, id)).toMatchObject({ status: 410 });
+        const row = sessions.find((s) => s.id === id)!;
+        row.endedAt = new Date(Date.now() - (tap.UNDO_MINUTES * 60_000 + 1000));
+        expect(await tap.undoTake(kiosk, id)).toMatchObject({ status: 410 });
+        expect(dock.mock.calls.filter((c) => String(c[2]).includes("/returns"))).toHaveLength(0);
+    });
+    it("Dock Optimizer's refusal is shown as it gave it", async () => {
+        const id = await takenSession();
+        dock.mockResolvedValueOnce(fail(422, "Everything in this take has already been handed back."));
+        expect(await tap.undoTake(kiosk, id)).toMatchObject({ status: 422, message: "Everything in this take has already been handed back." });
     });
 });

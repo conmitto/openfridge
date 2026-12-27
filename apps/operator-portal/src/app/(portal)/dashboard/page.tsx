@@ -72,9 +72,12 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             {saved && <p role="status" style={{ color: "var(--accent-emerald)", margin: 0 }}>Saved.</p>}
             <form action={saveSettings} className="glass-card" style={{ padding: 24, display: "grid", gap: 12 }}>
                 <label htmlFor="currency" style={{ fontWeight: 600 }}>Currency on the kiosk</label>
-                <select id="currency" name="currency" defaultValue={op.org.currency} className="input-dark" style={{ minHeight: 44 }}>
+                <select id="currency" name="currency" defaultValue={op.org.currency} className="input-dark" style={{ minHeight: 44 }} aria-describedby="currencyHelp">
                     {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
                 </select>
+                <p id="currencyHelp" style={{ color: "var(--text-secondary)", margin: 0, fontSize: 14 }}>
+                    Prices come from Dock Optimizer, so the currency set there (Inventory, Settings, Kiosks) is the one shown. This one is used only if Dock Optimizer doesn&apos;t give one.
+                </p>
                 <label htmlFor="staffKey" style={{ fontWeight: 600 }}>
                     Staff-list key {op.org.staffKeyCipher ? "(saved; paste a new one to replace it)" : "(not set)"}
                 </label>

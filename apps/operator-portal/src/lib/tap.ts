@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./db";
-import { dockCall, type ConsumerPage, type Person, type TakeResult } from "./dock";
+import { dockCall, type ConsumerPage, type IdentifiedBy, type Person, type ReturnResult, type TakeResult } from "./dock";
 import { badgeHash, decryptSecret, randomToken } from "./secrets";
 
 // A tap session: pass tapped → (first time only) staff ID entered and the pass
@@ -12,6 +12,9 @@ const MAX_ENROL_ATTEMPTS = 3;
 const MAX_LINKS_PER_KIOSK_PER_HOUR = 10;
 const MAX_LINES = 50;
 const MAX_QTY = 20;
+// The receipt offers an undo while it is on screen (8 s); the server allows a little longer for a
+// slow network, and no longer, so a pass left on the reader can't undo yesterday's take.
+export const UNDO_MINUTES = 2;
 
 type KioskForTap = { id: string; orgId: string; doKeyCipher: string; org: { staffKeyCipher: string | null } };
 
@@ -126,7 +129,7 @@ export async function postTake(kiosk: KioskForTap, sessionId: string, rawLines: 
     }
 
     const res = await dockCall<TakeResult>(decryptSecret(kiosk.doKeyCipher), "POST", "/api/v1/kiosk/takes",
-        { consumerId: s.consumerId, lines }, { "Idempotency-Key": s.idempotencyKey });
+        { consumerId: s.consumerId, lines, identifiedBy: identifiedBy(s) }, { "Idempotency-Key": s.idempotencyKey });
 
     if ((res.status === 200 || res.status === 201) && res.data) {
         await db.tapSession.update({
@@ -142,6 +145,41 @@ export async function postTake(kiosk: KioskForTap, sessionId: string, rawLines: 
     // cart may be changed and sent again under a fresh key.
     await db.tapSession.update({ where: { id: s.id }, data: { takeLines: null, idempotencyKey: `of-${randomToken(18)}` } });
     return { kind: "error", status: res.status === 422 ? 422 : 400, message: res.error ?? "That couldn't be recorded." };
+}
+
+/**
+ * How the person was known, for Dock Optimizer's record of the take. A pass already linked is a
+ * badge. A pass linked in this same session was vouched for only by the staff ID typed at the
+ * screen, on trust, so the take says so.
+ */
+export function identifiedBy(s: { enrolAttempts: number }): IdentifiedBy {
+    return s.enrolAttempts > 0 ? "staff_id" : "badge";
+}
+
+export type UndoOutcome =
+    | { kind: "undone"; result: ReturnResult }
+    | { kind: "error"; status: number; message: string; retry?: boolean };
+
+/**
+ * "That's wrong, undo it" on the receipt: hands the whole take back in Dock Optimizer, which puts
+ * the stock back and nets it off the person's statement. Only this kiosk's last take for this tap,
+ * and only for a couple of minutes. The return's key is derived from the take's, so a retry after
+ * a lost reply replays instead of returning twice.
+ */
+export async function undoTake(kiosk: KioskForTap, sessionId: string): Promise<UndoOutcome> {
+    const s = await db.tapSession.findFirst({ where: { id: sessionId, kioskId: kiosk.id } });
+    const gone = { kind: "error" as const, status: 410, message: "That can't be undone now. Ask the facility manager." };
+    if (!s || !s.takeId || (s.status !== "taken" && s.status !== "undone")) return gone;
+    if (!s.endedAt || s.endedAt.getTime() < Date.now() - UNDO_MINUTES * 60_000) return gone;
+
+    const res = await dockCall<ReturnResult>(decryptSecret(kiosk.doKeyCipher), "POST", `/api/v1/kiosk/takes/${s.takeId}/returns`,
+        { reason: "Undone on the kiosk" }, { "Idempotency-Key": `${s.idempotencyKey}-undo` });
+    if ((res.status === 200 || res.status === 201) && res.data) {
+        if (s.status !== "undone") await db.tapSession.update({ where: { id: s.id }, data: { status: "undone" } });
+        return { kind: "undone", result: res.data };
+    }
+    if (res.status === 0 || res.status >= 500) return { kind: "error", status: 503, message: "Still undoing. Tap Undo again.", retry: true };
+    return { kind: "error", status: res.status === 422 ? 422 : 400, message: res.error ?? "That couldn't be undone." };
 }
 
 export async function cancelTap(kioskId: string, sessionId: string): Promise<void> {

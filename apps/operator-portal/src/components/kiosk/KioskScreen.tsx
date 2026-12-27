@@ -28,7 +28,7 @@ type Step =
     | { kind: "checking" }
     | { kind: "enrol"; sessionId: string }
     | { kind: "shop"; sessionId: string; name: string }
-    | { kind: "done"; name: string; receipt: Receipt };
+    | { kind: "done"; sessionId: string; name: string; receipt: Receipt };
 
 const SHOP_IDLE_MS = 60_000;
 const RECEIPT_MS = 8_000;
@@ -91,10 +91,10 @@ export default function KioskScreen({
     }, [step, post, reset]);
 
     useEffect(() => {
-        if (step.kind !== "done") return;
+        if (step.kind !== "done" || busy) return;
         const t = setTimeout(() => reset(), RECEIPT_MS);
         return () => clearTimeout(t);
-    }, [step.kind, reset]);
+    }, [step.kind, busy, reset]);
 
     async function onTap(badge: string) {
         setStep({ kind: "checking" });
@@ -151,9 +151,23 @@ export default function KioskScreen({
         const lines = Object.entries(cart).map(([sku, quantity]) => ({ sku, quantity }));
         const r = await post("/api/kiosk/take", { sessionId: step.sessionId, lines });
         setBusy(false);
-        if (r.ok) setStep({ kind: "done", name: step.name, receipt: r.json as unknown as Receipt });
+        if (r.ok) setStep({ kind: "done", sessionId: step.sessionId, name: step.name, receipt: r.json as unknown as Receipt });
         else if (r.status === 410) reset(String(r.json.error));
         else setMessage(String(r.json.error ?? "That couldn't be recorded."));
+    }
+
+    // The person saw the receipt and it's wrong: hand the whole take back. A failed try leaves the
+    // receipt up with the error, so they can try once more or walk away.
+    async function onUndo() {
+        if (step.kind !== "done") return;
+        setBusy(true);
+        setMessage(null);
+        const r = await post("/api/kiosk/undo", { sessionId: step.sessionId });
+        if (r.ok) reset("Undone. Nothing was added to your statement.");
+        else {
+            setBusy(false);
+            setMessage(String(r.json.error ?? "That couldn't be undone."));
+        }
     }
 
     async function onCancel() {
@@ -275,7 +289,12 @@ export default function KioskScreen({
                             <span>Added to your monthly statement</span>
                             <span data-testid="receipt-total">{formatMoney(step.receipt.total, currency)}</span>
                         </div>
-                        <button className="btn-primary" onClick={() => reset()} style={{ minHeight: 56, fontSize: 18 }}>Finish</button>
+                        <div style={{ display: "flex", gap: 12 }}>
+                            <button className="btn-secondary" onClick={onUndo} disabled={busy} style={{ flex: 1, minHeight: 56, fontSize: 18 }}>
+                                {busy ? "Undoing…" : "That's wrong, undo it"}
+                            </button>
+                            <button className="btn-primary" onClick={() => reset()} disabled={busy} style={{ flex: 1, minHeight: 56, fontSize: 18 }}>Finish</button>
+                        </div>
                     </div>
                 </main>
             )}
