@@ -46,6 +46,7 @@ export default function KioskScreen({
     const router = useRouter();
     const [step, setStep] = useState<Step>({ kind: "idle" });
     const [message, setMessage] = useState<string | null>(null);
+    const [messageOk, setMessageOk] = useState(false); // a confirmation, not a problem
     const [cart, setCart] = useState<Record<string, number>>({});
     const [staffId, setStaffId] = useState("");
     const [busy, setBusy] = useState(false);
@@ -60,11 +61,12 @@ export default function KioskScreen({
         return { ok: res.ok, status: res.status, json };
     }, []);
 
-    const reset = useCallback((note: string | null = null) => {
+    const reset = useCallback((note: string | null = null, ok = false) => {
         setCart({});
         setStaffId("");
         setBusy(false);
         setMessage(note);
+        setMessageOk(ok);
         setStep({ kind: "idle" });
         router.refresh(); // stock on screen follows the takes
     }, [router]);
@@ -163,7 +165,7 @@ export default function KioskScreen({
         setBusy(true);
         setMessage(null);
         const r = await post("/api/kiosk/undo", { sessionId: step.sessionId });
-        if (r.ok) reset("Undone. Nothing was added to your statement.");
+        if (r.ok) reset("Undone. Nothing was added to your statement.", true);
         else {
             setBusy(false);
             setMessage(String(r.json.error ?? "That couldn't be undone."));
@@ -190,7 +192,7 @@ export default function KioskScreen({
             </header>
 
             {message && (
-                <div role="alert" className="glass-card" style={{ padding: 16, borderColor: "var(--accent-amber)", fontSize: 18 }}>
+                <div role={messageOk ? "status" : "alert"} className="glass-card" style={{ padding: 16, borderColor: messageOk ? "var(--accent-emerald)" : "var(--accent-amber)", fontSize: 18 }}>
                     {message}
                 </div>
             )}
@@ -285,13 +287,13 @@ export default function KioskScreen({
                                 <span>{formatMoney(l.amount, currency)}</span>
                             </div>
                         ))}
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 22, fontWeight: 700, borderTop: "1px solid var(--border-subtle)", paddingTop: 12 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16, fontSize: 22, fontWeight: 700, borderTop: "1px solid var(--border-subtle)", paddingTop: 12 }}>
                             <span>Added to your monthly statement</span>
                             <span data-testid="receipt-total">{formatMoney(step.receipt.total, currency)}</span>
                         </div>
                         <div style={{ display: "flex", gap: 12 }}>
                             <button className="btn-secondary" onClick={onUndo} disabled={busy} style={{ flex: 1, minHeight: 56, fontSize: 18 }}>
-                                {busy ? "Undoing…" : "That's wrong, undo it"}
+                                {busy ? "Undoing…" : "Undo"}
                             </button>
                             <button className="btn-primary" onClick={() => reset()} disabled={busy} style={{ flex: 1, minHeight: 56, fontSize: 18 }}>Finish</button>
                         </div>

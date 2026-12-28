@@ -19,7 +19,7 @@ is **197 ms** ([Azure network latency](https://learn.microsoft.com/en-us/azure/n
   builds (`simulatedLatencyMs` in `src/lib/dock.ts`).
 
 The walk is a script driving an iPad-sized browser: tap a pass, take one item, Done, then
-"That's wrong, undo it". One warm-up visit, then the median of 5 to 7 visits. Each step waits for
+"Undo". One warm-up visit, then the median of 5 to 7 visits. Each step waits for
 the screen's text to change, checked every frame. An earlier version waited with Playwright's
 default checks, which back off to every 500 ms and made the far-app numbers look twice as slow.
 
