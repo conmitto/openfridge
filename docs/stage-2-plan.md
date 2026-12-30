@@ -138,3 +138,28 @@ with keys from the environment: `STRIPE_SECRET_KEY` and `NEXT_PUBLIC_STRIPE_PUBL
     the location's "paid at" person. A second confirm replayed take 140.
   - Undo returned the stock and refunded US$1.50 in Stripe.
   - The camera greeting is not tested: the browser pane blocks the camera.
+
+## Next merge of main into this branch
+
+Main has PR #5 and PR #6 (home page, live demo embed, demo tracking). When merging:
+
+- **Main's version wins:**
+  - `src/app/page.tsx`, `src/app/home.css`
+  - `src/components/HeroStory.tsx`, `src/components/LiveDemo.tsx`, `src/components/kiosk/DemoShell.tsx`
+  - `src/lib/demo.ts`, `src/lib/track.ts`
+  - `src/components/Analytics.tsx`: PostHog only; GA4 is gone.
+- **`src/lib/site.ts`:** keep main's `https://www.open-fridge.com` (the apex redirects to www) and add
+  this branch's `PRIVATE_PATHS`.
+- **`public/llms.txt`:** keep main's version, which describes card and staff pass. Add the
+  Dock Optimizer setup facts only if they are still true.
+- **`robots.ts`, `sitemap.ts`:** already match main.
+- **Search Console:** the verification meta tag on the home page verifies
+  `https://www.open-fridge.com/`. It must stay after cutover.
+- **Crawler files:** this branch has no auth middleware. Each page checks sign-in itself, so
+  `/robots.txt`, `/sitemap.xml`, `/llms.txt` and `/.well-known/` are public. Keep it that way if
+  middleware is ever added.
+- **"Get started"** points at `/signup` once that exists (item 4).
+- **Demo kiosk, before cutover:** the home page embeds a demo kiosk (`DEMO_MACHINE_ID`, wrapped by
+  `DemoShell`, with `?embed=1` inside the page), and analytics follow it. The new app needs an
+  equivalent: a demo kiosk that needs no pairing cookie and writes nothing to a real org. Without
+  it, the home page's demo section breaks. Not built yet.
