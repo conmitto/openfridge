@@ -13,6 +13,8 @@ export default function SignupPage() {
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    // Set when Supabase wants the address confirmed before the first sign-in.
+    const [sentTo, setSentTo] = useState<string | null>(null);
 
     const supabase = createBrowserClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -35,7 +37,8 @@ export default function SignupPage() {
             password,
             options: {
                 data: { full_name: fullName },
-                emailRedirectTo: "https://open-fridge.com/auth/callback",
+                // The address this page is served from, so the link works on www and on previews.
+                emailRedirectTo: `${window.location.origin}/auth/callback`,
             },
         });
 
@@ -45,13 +48,13 @@ export default function SignupPage() {
             return;
         }
 
-        // Create profile row
-        if (data.user) {
-            await supabase.from("profiles").upsert({
-                id: data.user.id,
-                full_name: fullName,
-                onboarded: false,
-            });
+        // The profile row is made by the on_auth_user_created trigger in the database.
+        // With email confirmation on there is no session yet: say so instead of
+        // sending the person to /dashboard, which would bounce them to sign-in.
+        if (!data.session) {
+            setSentTo(email);
+            setLoading(false);
+            return;
         }
 
         router.push("/dashboard");
@@ -99,9 +102,19 @@ export default function SignupPage() {
                     Create your account
                 </h1>
                 <p style={{ fontSize: 14, color: "#4b5563", marginBottom: 28 }}>
-                    Start managing autonomous vending kiosks
+                    Set up your first fridge
                 </p>
 
+                {sentTo ? (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 12, color: "#cbd5e1", fontSize: 14, lineHeight: 1.6 }}>
+                        <Mail size={28} color="#10b981" />
+                        <p style={{ color: "#f1f5f9", fontWeight: 600, fontSize: 16 }}>Check your email</p>
+                        <p>
+                            We sent a link to <strong style={{ color: "#f1f5f9" }}>{sentTo}</strong>. Open it on this device to confirm
+                            your address and sign in. If it doesn&apos;t arrive in a few minutes, check your spam folder.
+                        </p>
+                    </div>
+                ) : (
                 <form onSubmit={handleSignup} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     <div style={{ position: "relative" }}>
                         <User size={16} style={{ position: "absolute", left: 14, top: 15, color: "#4b5563" }} />
@@ -174,6 +187,7 @@ export default function SignupPage() {
                         )}
                     </button>
                 </form>
+                )}
             </div>
 
             {/* Footer */}
