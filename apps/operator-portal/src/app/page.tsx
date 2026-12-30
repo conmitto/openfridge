@@ -24,6 +24,8 @@ export const metadata: Metadata = {
   description:
     "Open Fridge puts an iPad on a fridge you already own. People tap, take what they want, and pay by card or put it on a monthly statement. Stock counts run on Dock Optimizer's inventory manager.",
   alternates: { canonical: "https://www.open-fridge.com/" },
+  // Search Console ownership check for https://www.open-fridge.com/ (a public token).
+  verification: { google: "mJd2HZwOSfPLoNbic0G5lgWix0Kt_C9oXmJWbKbOK8Q" },
 };
 
 // Plain <a> links (a full page load) into the demo kiosk, so it starts fresh.

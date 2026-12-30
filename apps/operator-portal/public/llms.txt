@@ -1,0 +1,27 @@
+# Open Fridge
+
+> Open Fridge turns a fridge you already own into a self-serve shop or a staff pantry, run from an iPad. People tap, take what they want, and either pay by card or put it on a monthly statement. Built by Conmitto Inc., the company behind Dock Optimizer.
+
+Stock counts, reorder points and statements run on a basic Dock Optimizer inventory manager, included in every plan for now. Staff passes, statements and the Dock Optimizer link are in pilot.
+
+## Two ways to run a fridge
+
+- Pay by card: people pick items on the iPad and pay by card through Stripe.
+- Staff pass: staff tap their work pass and take what they need; the employer gets one statement a month, by person.
+
+## Pricing (US dollars, billed monthly in arrears; pick one)
+
+- 5% of each card sale, plus Stripe's card processing fee
+- $1 per set-up user a month
+- $0.25 per tap session
+- For larger operators: enterprise support $800 a month, Integration Hub $1,000 a month
+
+## Optional modules
+
+- USB pass reader
+- Smart lock (coming)
+- Camera greeting (optional, off for workplace setups)
+
+## Pages
+
+- [Home](https://www.open-fridge.com/): what Open Fridge is, the live demo, pricing
