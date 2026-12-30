@@ -7,6 +7,7 @@ const links: Row[] = [];
 let seq = 0;
 const match = (r: Row, where: Record<string, unknown>) => Object.entries(where).every(([k, v]) => {
     if (v && typeof v === "object" && "in" in (v as object)) return (v as { in: unknown[] }).in.includes(r[k]);
+    if (v && typeof v === "object" && "notIn" in (v as object)) return !(v as { notIn: unknown[] }).notIn.includes(r[k]);
     if (v && typeof v === "object" && "gt" in (v as object)) return (r[k] as Date) > (v as { gt: Date }).gt;
     return r[k] === v;
 });
@@ -20,6 +21,7 @@ vi.mock("@/lib/db", () => ({
         tapSession: {
             create: async ({ data }: { data: Row }) => { const r = { enrolAttempts: 0, takeLines: null, endedAt: null, ...data, id: `s${++seq}` }; sessions.push(r); return r; },
             findFirst: async ({ where }: { where: Record<string, unknown> }) => sessions.find((r) => match(r, where)) ?? null,
+            findMany: async ({ where }: { where: Record<string, unknown> }) => sessions.filter((r) => match(r, where)),
             findUniqueOrThrow: async ({ where }: { where: { id: string } }) => sessions.find((r) => r.id === where.id)!,
             update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => { const r = sessions.find((s) => s.id === where.id)!; apply(r, data); return r; },
             updateMany: async ({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) => {

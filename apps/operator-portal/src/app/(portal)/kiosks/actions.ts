@@ -49,12 +49,6 @@ export async function makePairingCode(_prev: PairingState, form: FormData): Prom
     return { code, kioskId: kiosk.id };
 }
 
-export async function setCamera(form: FormData) {
-    const kiosk = await ownKiosk(form);
-    await db.kiosk.update({ where: { id: kiosk.id }, data: { cameraEnabled: form.get("on") === "1" } });
-    revalidatePath("/kiosks");
-}
-
 export async function unpair(form: FormData) {
     const kiosk = await ownKiosk(form);
     await db.kiosk.update({ where: { id: kiosk.id }, data: { deviceTokenHash: null, pairedAt: null } });

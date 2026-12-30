@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "./db";
 import { dockCall, type ConsumerPage, type IdentifiedBy, type Person, type ReturnResult, type TakeResult } from "./dock";
 import { badgeHash, decryptSecret, randomToken } from "./secrets";
+import { cancelCardPayment, refundCard } from "./stripe";
 
 // A tap session: pass tapped → (first time only) staff ID entered and the pass
 // linked → items chosen → one take posted to Dock Optimizer. The browser holds
@@ -28,10 +29,7 @@ export async function startTap(kiosk: KioskForTap, rawBadge: string): Promise<Ta
     if (!hash) return { kind: "error", status: 400, message: "That pass didn't read. Tap it again." };
 
     // One person at the fridge at a time: a new tap ends any open session.
-    await db.tapSession.updateMany({
-        where: { kioskId: kiosk.id, status: { in: ["open", "enrolling"] } },
-        data: { status: "cancelled", endedAt: new Date(), pendingBadge: null },
-    });
+    await endOpenSessions(kiosk.id);
 
     const found = await dockCall<Person>(decryptSecret(kiosk.doKeyCipher), "GET", `/api/v1/kiosk/consumers/by-badge/${hash}`);
     const expiresAt = new Date(Date.now() + SESSION_MINUTES * 60_000);
@@ -138,13 +136,18 @@ export async function postTake(kiosk: KioskForTap, sessionId: string, rawLines: 
         });
         return { kind: "taken", result: res.data };
     }
-    if (res.status === 0 || res.status >= 500 || (res.status === 409 && /in progress|still/i.test(res.error ?? ""))) {
+    if (isStillSaving(res)) {
         return { kind: "error", status: 503, message: "Still saving. Tap Done again.", retry: true };
     }
     // Refused outright (stock ran out, item gone): nothing was recorded, so the
     // cart may be changed and sent again under a fresh key.
     await db.tapSession.update({ where: { id: s.id }, data: { takeLines: null, idempotencyKey: `of-${randomToken(18)}` } });
     return { kind: "error", status: res.status === 422 ? 422 : 400, message: res.error ?? "That couldn't be recorded." };
+}
+
+/** No answer, a server error, or the same key still being worked on: try again with the same key. */
+export function isStillSaving(res: { status: number; error: string | null }): boolean {
+    return res.status === 0 || res.status >= 500 || (res.status === 409 && /in progress|still/i.test(res.error ?? ""));
 }
 
 /**
@@ -175,6 +178,11 @@ export async function undoTake(kiosk: KioskForTap, sessionId: string): Promise<U
     const res = await dockCall<ReturnResult>(decryptSecret(kiosk.doKeyCipher), "POST", `/api/v1/kiosk/takes/${s.takeId}/returns`,
         { reason: "Undone on the kiosk" }, { "Idempotency-Key": `${s.idempotencyKey}-undo` });
     if ((res.status === 200 || res.status === 201) && res.data) {
+        // A card sale gives the money back too. The stock is already back, so a failed refund is
+        // retried by the same Undo: the return replays and the refund's key makes it happen once.
+        if (!(await refundCard(s))) {
+            return { kind: "error", status: 503, message: "The items are back, but the refund didn't go through. Tap Undo again.", retry: true };
+        }
         if (s.status !== "undone") await db.tapSession.update({ where: { id: s.id }, data: { status: "undone" } });
         return { kind: "undone", result: res.data };
     }
@@ -182,11 +190,35 @@ export async function undoTake(kiosk: KioskForTap, sessionId: string): Promise<U
     return { kind: "error", status: res.status === 422 ? 422 : 400, message: res.error ?? "That couldn't be undone." };
 }
 
-export async function cancelTap(kioskId: string, sessionId: string): Promise<void> {
+/**
+ * Ends this kiosk's open sessions before a new one starts. A card basket's payment is cancelled
+ * so it can't be paid later; one already paid (the screen moved on before recording it) is
+ * returned to the caller to record, never dropped.
+ */
+export async function endOpenSessions(kioskId: string): Promise<string[]> {
+    const paidCardSessions: string[] = [];
+    const cards = await db.tapSession.findMany({ where: { kioskId, mode: "card", status: "open" } });
+    for (const c of cards) {
+        if (c.paymentIntentId && (await cancelCardPayment(c.paymentIntentId)) === "paid") paidCardSessions.push(c.id);
+    }
     await db.tapSession.updateMany({
-        where: { id: sessionId, kioskId, status: { in: ["open", "enrolling"] }, takeLines: null },
+        where: { kioskId, status: { in: ["open", "enrolling"] }, id: { notIn: paidCardSessions } },
         data: { status: "cancelled", endedAt: new Date(), pendingBadge: null },
     });
+    return paidCardSessions;
+}
+
+export async function cancelTap(kioskId: string, sessionId: string): Promise<void> {
+    await db.tapSession.updateMany({
+        where: { id: sessionId, kioskId, status: { in: ["open", "enrolling"] }, mode: "pass", takeLines: null },
+        data: { status: "cancelled", endedAt: new Date(), pendingBadge: null },
+    });
+    // A card basket left before paying: cancel its payment so it can't be paid later.
+    const card = await db.tapSession.findFirst({ where: { id: sessionId, kioskId, mode: "card", status: "open" } });
+    if (card?.paymentIntentId) {
+        await cancelCardPayment(card.paymentIntentId);
+        await db.tapSession.update({ where: { id: card.id }, data: { status: "cancelled", endedAt: new Date() } });
+    }
 }
 
 export function parseLines(raw: unknown): { sku: string; quantity: number }[] | string {

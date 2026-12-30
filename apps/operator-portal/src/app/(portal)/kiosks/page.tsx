@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { requireOrg } from "@/lib/operator";
-import { addKiosk, removeKiosk, setCamera, unpair } from "./actions";
+import { addKiosk, removeKiosk, unpair } from "./actions";
 import PairButton from "./PairButton";
 
 export default async function KiosksPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -26,11 +26,6 @@ export default async function KiosksPage({ searchParams }: { searchParams: Promi
                             </div>
                         </div>
                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                            <form action={setCamera}>
-                                <input type="hidden" name="kioskId" value={k.id} />
-                                <input type="hidden" name="on" value={k.cameraEnabled ? "0" : "1"} />
-                                <button className="btn-secondary" style={{ minHeight: 40 }}>Camera: {k.cameraEnabled ? "on" : "off"}</button>
-                            </form>
                             {k.pairedAt && (
                                 <form action={unpair}>
                                     <input type="hidden" name="kioskId" value={k.id} />

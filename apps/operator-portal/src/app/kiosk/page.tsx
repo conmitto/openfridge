@@ -3,6 +3,7 @@ import { currentKiosk, kioskKey } from "@/lib/kioskAuth";
 import { dockCall, type Catalog } from "@/lib/dock";
 import KioskScreen from "@/components/kiosk/KioskScreen";
 import { currencyOf } from "@/lib/money";
+import { stripeConfigured, stripePublishableKey } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,9 @@ export default async function KioskPage() {
             kioskName={kiosk.name}
             locationName={res.data?.storageLocationName ?? kiosk.doLocationName}
             currency={currencyOf(res.data?.currency, kiosk.org.currency)}
-            cameraEnabled={kiosk.cameraEnabled}
+            passesEnabled={kiosk.org.passesEnabled}
+            cardKey={kiosk.org.cardEnabled && stripeConfigured() ? stripePublishableKey() : null}
+            cameraEnabled={kiosk.org.cameraEnabled}
             items={items}
             catalogError={res.data ? null : res.error}
         />

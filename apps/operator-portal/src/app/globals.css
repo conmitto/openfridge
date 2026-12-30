@@ -634,3 +634,10 @@ body:has(.portal-main) html {
     font-size: 18px !important;
   }
 }
+/* A control that can't be used looks it: out of stock, no price for a card, or busy. */
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-danger:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

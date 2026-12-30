@@ -128,3 +128,20 @@ describe("simulated latency", () => {
         expect(simulatedLatencyMs({ NODE_ENV: "development", DOCK_SIMULATED_LATENCY_MS: "999999" })).toBe(5000);
     });
 });
+
+describe("card amounts", () => {
+    it("turns a price into the processor's minor units", async () => {
+        const { toMinorUnits } = await import("@/lib/money");
+        expect(toMinorUnits(3.5, "SGD")).toBe(350);
+        expect(toMinorUnits(0.1 + 0.2, "USD")).toBe(30);
+        expect(toMinorUnits(500, "JPY")).toBe(500);
+    });
+    it("prices a basket from the catalog and refuses what a card can't pay for", async () => {
+        const { priceBasket } = await import("@/lib/money");
+        const items = [{ sku: "A", name: "Coke", unitPrice: 1.5, available: 2 }, { sku: "B", name: "Apple", unitPrice: null, available: 9 }];
+        expect(priceBasket(items, [{ sku: "A", quantity: 2 }])).toEqual({ total: 3 });
+        expect(priceBasket(items, [{ sku: "A", quantity: 3 }])).toBe("Only 2 Coke left.");
+        expect(priceBasket(items, [{ sku: "B", quantity: 1 }])).toBe("Apple has no price, so it can't be bought by card.");
+        expect(priceBasket(items, [{ sku: "Z", quantity: 1 }])).toMatch(/no longer here/);
+    });
+});
