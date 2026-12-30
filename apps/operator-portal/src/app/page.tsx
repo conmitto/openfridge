@@ -84,7 +84,7 @@ export default function LandingPage() {
             }}>
               Sign In
             </Link>
-            <Link href="/signup" className="landing-cta" style={{
+            <Link href="/login" className="landing-cta" style={{
               padding: "10px 20px", borderRadius: 12,
               background: "linear-gradient(135deg, #3b82f6, #8b5cf6)",
               color: "white", fontSize: 14, fontWeight: 600,
@@ -119,7 +119,7 @@ export default function LandingPage() {
             backdropFilter: "blur(8px)",
           }}>
             <Zap size={14} />
-            Autonomous Vending, Reimagined
+            Staff-pass fridges
           </div>
           <h1 style={{
             fontSize: "clamp(36px, 6vw, 72px)",
@@ -131,7 +131,7 @@ export default function LandingPage() {
               background: "linear-gradient(140deg, #ffffff 0%, #e2e8f0 25%, #3b82f6 55%, #8b5cf6 85%, #c084fc 100%)",
               WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
             }}>
-              Turn any fridge into<br />a smart vending kiosk
+              Turn an office fridge into<br />a staff-pass kiosk
             </span>
           </h1>
           <p style={{
@@ -140,11 +140,11 @@ export default function LandingPage() {
             maxWidth: 560, margin: "0 auto 44px",
             letterSpacing: "-0.01em",
           }}>
-            Accept payments, track inventory, and manage your autonomous
-            vending machines from one beautiful dashboard.
+            Staff tap their pass and take what they need. The company gets one
+            statement a month. Stock and prices stay in your Dock Optimizer inventory.
           </p>
           <div className="landing-hero-buttons" style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
-            <Link href="/signup" className="landing-cta" style={{
+            <Link href="/login" className="landing-cta" style={{
               padding: "18px 36px", borderRadius: 18,
               background: "linear-gradient(135deg, #3b82f6, #7c3aed)",
               color: "white", fontSize: 16, fontWeight: 700,
@@ -191,7 +191,7 @@ export default function LandingPage() {
               background: "linear-gradient(135deg, #f1f5f9, #94a3b8)",
               WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
             }}>
-              Everything you need to sell smarter
+              What it does
             </h2>
           </div>
           <div className="landing-features-grid" style={{
@@ -249,7 +249,7 @@ export default function LandingPage() {
               background: "linear-gradient(135deg, #f1f5f9, #94a3b8)",
               WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
             }}>
-              Up and running in 3 steps
+              Setting up a fridge
             </h2>
           </div>
 
@@ -353,7 +353,7 @@ export default function LandingPage() {
               background: "linear-gradient(140deg, #ffffff 10%, #e2e8f0 30%, #3b82f6 65%, #8b5cf6 90%)",
               WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
             }}>
-              Ready to transform your fridge?
+              Set up your first fridge
             </span>
           </h2>
           <p style={{
@@ -361,9 +361,9 @@ export default function LandingPage() {
             color: "#64748b", lineHeight: 1.7,
             maxWidth: 500, margin: "0 auto 40px",
           }}>
-            Start selling today. No hardware required — just an iPad, a fridge, and 5 minutes.
+            You need an iPad, a USB pass reader and a Dock Optimizer inventory account.
           </p>
-          <Link href="/signup" className="landing-cta" style={{
+          <Link href="/login" className="landing-cta" style={{
             padding: "20px 44px", borderRadius: 20,
             background: "linear-gradient(135deg, #3b82f6, #7c3aed)",
             color: "white", fontSize: 17, fontWeight: 700,
@@ -410,8 +410,8 @@ export default function LandingPage() {
 const features = [
   {
     icon: CreditCard,
-    title: "Apple Pay & Stripe",
-    desc: "Accept tap-to-pay, cards, and crypto. One-tap checkout on iPad with Apple Pay Express Checkout.",
+    title: "Tap a staff pass",
+    desc: "A small reader by the iPad reads the pass. The first tap asks for a staff ID once; after that, a tap is enough.",
     bgColor: "rgba(59,130,246,0.1)",
     iconColor: "#3b82f6",
     shadow: "0 4px 15px rgba(59,130,246,0.15)",
@@ -426,24 +426,24 @@ const features = [
   },
   {
     icon: BarChart3,
-    title: "Real-Time Dashboard",
-    desc: "Revenue tracking, sales analytics, and inventory levels — all updating in real time.",
+    title: "Monthly statement by person",
+    desc: "What each person took, at the price on the day, with a CSV for billing by cost centre.",
     bgColor: "rgba(139,92,246,0.1)",
     iconColor: "#8b5cf6",
     shadow: "0 4px 15px rgba(139,92,246,0.15)",
   },
   {
     icon: Bot,
-    title: "AI Agent",
-    desc: "Proactive alerts for low stock and machine issues. Ask questions about your business in natural language.",
+    title: "Inventory in Dock Optimizer",
+    desc: "Items, prices, stock and reports live in your Dock Optimizer account. Open Fridge runs the screen.",
     bgColor: "rgba(245,158,11,0.1)",
     iconColor: "#f59e0b",
     shadow: "0 4px 15px rgba(245,158,11,0.15)",
   },
   {
     icon: Eye,
-    title: "Face Detection Greeting",
-    desc: "Camera-powered idle screen detects customers and greets them by voice to drive engagement.",
+    title: "Camera off by default",
+    desc: "The kiosk doesn't use the iPad camera unless you turn it on for that kiosk.",
     bgColor: "rgba(236,72,153,0.1)",
     iconColor: "#ec4899",
     shadow: "0 4px 15px rgba(236,72,153,0.15)",
@@ -451,7 +451,7 @@ const features = [
   {
     icon: Shield,
     title: "Your Own Kiosks",
-    desc: "Each operator signs in to manage their own kiosks, inventory and sales.",
+    desc: "Each operator signs in to manage their own kiosks and staff list.",
     bgColor: "rgba(6,182,212,0.1)",
     iconColor: "#06b6d4",
     shadow: "0 4px 15px rgba(6,182,212,0.15)",
@@ -461,24 +461,24 @@ const features = [
 const howItWorks = [
   {
     icon: Package,
-    title: "Install & Connect",
-    desc: "Place an iPad on your fridge. No complex wiring needed.",
+    title: "Place the iPad",
+    desc: "Put an iPad and a USB pass reader on the fridge.",
     bgColor: "rgba(59,130,246,0.1)",
     iconColor: "#3b82f6",
     shadow: "0 6px 20px rgba(59,130,246,0.15)",
   },
   {
     icon: Settings,
-    title: "Configure Your Kiosk",
-    desc: "Set up your inventory, prices, and payment methods from the dashboard. Choose your iPad placement — on the door or countertop.",
+    title: "Connect it",
+    desc: "Link the kiosk to a storage location in Dock Optimizer and import your staff list.",
     bgColor: "rgba(139,92,246,0.1)",
     iconColor: "#8b5cf6",
     shadow: "0 6px 20px rgba(139,92,246,0.15)",
   },
   {
     icon: DollarSign,
-    title: "Start Earning",
-    desc: "Customers tap to browse, pay with Apple Pay or card, and grab their items. You track everything in real time.",
+    title: "Tap and take",
+    desc: "Staff tap their pass, choose what they take and go. You get the statement at month end.",
     bgColor: "rgba(16,185,129,0.1)",
     iconColor: "#10b981",
     shadow: "0 6px 20px rgba(16,185,129,0.15)",

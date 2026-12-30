@@ -1,178 +1,134 @@
-import { createClient } from "@/lib/supabase/server";
-import { DollarSign, ShoppingCart, Server, AlertTriangle } from "lucide-react";
-import StatCard from "@/components/StatCard";
-import RevenueChart from "@/components/RevenueChart";
-import { formatCurrency, formatDateTime } from "@/lib/utils";
-import type { Sale, Machine, Inventory } from "@/lib/supabase/types";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireOperator } from "@/lib/operator";
+import { encryptSecret } from "@/lib/secrets";
+import { checkStaffKey } from "@/lib/staffKey";
+import { stripeConfigured } from "@/lib/stripe";
 
-export default async function DashboardPage() {
-    const supabase = await createClient();
+const CURRENCIES = ["SGD", "USD", "MYR", "AUD", "GBP", "EUR"];
 
-    const { data: { user } } = await supabase.auth.getUser();
-    const userId = user?.id ?? "";
+export default async function SetupPage({ searchParams }: { searchParams: Promise<{ keyError?: string; saved?: string; modulesError?: string }> }) {
+    const op = await requireOperator();
+    const { keyError, saved, modulesError } = await searchParams;
 
-    // Fetch stats in parallel — scoped to this user's machines
-    const machineIds = await supabase.from("machines").select("id").eq("owner_id", userId);
-    const ids = (machineIds.data ?? []).map((m: { id: string }) => m.id);
-
-    const [salesRes, machinesRes, lowStockRes] = await Promise.all([
-        supabase.from("sales").select("*").in("machine_id", ids).order("sold_at", { ascending: false }),
-        supabase.from("machines").select("*").eq("owner_id", userId).eq("status", "active"),
-        supabase.from("inventory").select("*").in("machine_id", ids).lte("stock_count", 5),
-    ]);
-
-    const sales = (salesRes.data ?? []) as Sale[];
-    const machines = (machinesRes.data ?? []) as Machine[];
-    const lowStock = (lowStockRes.data ?? []) as Inventory[];
-
-    const totalRevenue = sales.reduce((sum: number, s) => sum + Number(s.total_price), 0);
-    const todaySales = sales.filter(
-        (s) => new Date(s.sold_at).toDateString() === new Date().toDateString()
-    );
-    const todayRevenue = todaySales.reduce((sum: number, s) => sum + Number(s.total_price), 0);
-
-    // Build chart data: aggregate sales by date (last 30 days)
-    const chartMap = new Map<string, { revenue: number; count: number }>();
-    const now = new Date();
-    for (let i = 29; i >= 0; i--) {
-        const d = new Date(now);
-        d.setDate(d.getDate() - i);
-        const key = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-        chartMap.set(key, { revenue: 0, count: 0 });
+    async function createOrg(form: FormData) {
+        "use server";
+        const me = await requireOperator();
+        if (me.org) redirect("/dashboard");
+        const name = String(form.get("name") ?? "").trim().slice(0, 120);
+        const currency = String(form.get("currency") ?? "SGD");
+        if (!name || !CURRENCIES.includes(currency)) redirect("/dashboard");
+        await db.org.create({ data: { name, currency, members: { create: { userId: me.userId, role: "owner" } } } });
+        revalidatePath("/", "layout");
+        redirect("/dashboard");
     }
-    sales.forEach((s) => {
-        const key = new Date(s.sold_at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-        const existing = chartMap.get(key);
-        if (existing) {
-            existing.revenue += Number(s.total_price);
-            existing.count += s.quantity;
+
+    async function saveSettings(form: FormData) {
+        "use server";
+        const me = await requireOperator();
+        if (!me.org) redirect("/dashboard");
+        const currency = String(form.get("currency") ?? me.org.currency);
+        const key = String(form.get("staffKey") ?? "").trim();
+        if (key) {
+            const problem = await checkStaffKey(key);
+            if (problem) redirect(`/dashboard?keyError=${encodeURIComponent(problem)}`);
         }
-    });
-    const chartData = Array.from(chartMap.entries()).map(([date, vals]) => ({
-        date,
-        revenue: Math.round(vals.revenue * 100) / 100,
-        count: vals.count,
-    }));
+        await db.org.update({
+            where: { id: me.org.id },
+            data: { currency: CURRENCIES.includes(currency) ? currency : me.org.currency, ...(key ? { staffKeyCipher: encryptSecret(key) } : {}) },
+        });
+        revalidatePath("/dashboard");
+        redirect("/dashboard?saved=1");
+    }
 
-    return (
-        <div>
-            <div className="page-header" style={{ marginBottom: 32 }}>
-                <h1 style={{ fontSize: 28, fontWeight: 700 }}>Dashboard</h1>
-                <p style={{ fontSize: 14, color: "var(--text-muted)", marginTop: 4 }}>
-                    Overview of your vending operations
+    async function saveModules(form: FormData) {
+        "use server";
+        const me = await requireOperator();
+        if (!me.org) redirect("/dashboard");
+        const on = (name: string) => form.get(name) === "on";
+        const passesEnabled = on("passes");
+        const cardEnabled = on("card");
+        if (!passesEnabled && !cardEnabled) redirect("/dashboard?modulesError=1");
+        await db.org.update({
+            where: { id: me.org.id },
+            data: { passesEnabled, cardEnabled, cameraEnabled: on("camera"), lockEnabled: on("lock") },
+        });
+        revalidatePath("/dashboard");
+        redirect("/dashboard?saved=1");
+    }
+
+    if (!op.org) {
+        return (
+            <section style={{ maxWidth: 560, display: "grid", gap: 16 }}>
+                <h1 style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>Set up your organization</h1>
+                <p style={{ color: "var(--text-secondary)", margin: 0 }}>
+                    Open Fridge runs the kiosk screens. Your items, prices, stock and reports stay in your Dock Optimizer account.
                 </p>
-            </div>
+                <form action={createOrg} className="glass-card" style={{ padding: 24, display: "grid", gap: 12 }}>
+                    <label htmlFor="name" style={{ fontWeight: 600 }}>Organization name</label>
+                    <input id="name" name="name" required maxLength={120} className="input-dark" style={{ minHeight: 44 }} />
+                    <label htmlFor="currency" style={{ fontWeight: 600 }}>Currency on the kiosk</label>
+                    <select id="currency" name="currency" defaultValue="SGD" className="input-dark" style={{ minHeight: 44 }}>
+                        {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+                    </select>
+                    <button className="btn-primary" style={{ minHeight: 44 }}>Create</button>
+                </form>
+            </section>
+        );
+    }
 
-            {/* Stat Cards */}
-            <div
-                className="stat-grid"
-                style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(4, 1fr)",
-                    gap: 20,
-                    marginBottom: 32,
-                }}
-            >
-                <StatCard
-                    title="Total Revenue"
-                    value={formatCurrency(totalRevenue)}
-                    subtitle="All time"
-                    icon={DollarSign}
-                    color="#10b981"
-                />
-                <StatCard
-                    title="Today's Sales"
-                    value={formatCurrency(todayRevenue)}
-                    subtitle={`${todaySales.length} transactions`}
-                    icon={ShoppingCart}
-                    color="#3b82f6"
-                />
-                <StatCard
-                    title="Active Machines"
-                    value={String(machines.length)}
-                    subtitle="Online now"
-                    icon={Server}
-                    color="#06b6d4"
-                />
-                <StatCard
-                    title="Low Stock Items"
-                    value={String(lowStock.length)}
-                    subtitle="Need restocking"
-                    icon={AlertTriangle}
-                    color="#f43f5e"
-                />
-            </div>
+    const kioskCount = await db.kiosk.count({ where: { orgId: op.org.id, active: true } });
+    const cardHelp = stripeConfigured()
+        ? "Anyone can pay at the screen. Sales are recorded in Dock Optimizer with the card payment's reference."
+        : "Anyone can pay at the screen. Card payments aren't connected on this server yet, so the kiosk won't offer them.";
+    return (
+        <section style={{ maxWidth: 640, display: "grid", gap: 16 }}>
+            <h1 style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>{op.org.name}</h1>
+            <p style={{ color: "var(--text-secondary)", margin: 0 }}>
+                Items, prices, stock and reports live in Dock Optimizer (Inventory). In Dock Optimizer, Inventory, Settings, Kiosks,
+                make one kiosk key per fridge and one staff-list key, then paste them here and on the Kiosks page.
+            </p>
+            {saved && <p role="status" style={{ color: "var(--accent-emerald)", margin: 0 }}>Saved.</p>}
+            <form action={saveSettings} className="glass-card" style={{ padding: 24, display: "grid", gap: 12 }}>
+                <label htmlFor="currency" style={{ fontWeight: 600 }}>Currency on the kiosk</label>
+                <select id="currency" name="currency" defaultValue={op.org.currency} className="input-dark" style={{ minHeight: 44 }} aria-describedby="currencyHelp">
+                    {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+                </select>
+                <p id="currencyHelp" style={{ color: "var(--text-secondary)", margin: 0, fontSize: 14 }}>
+                    Prices come from Dock Optimizer, so the currency set there (Inventory, Settings, Kiosks) is the one shown. This one is used only if Dock Optimizer doesn&apos;t give one.
+                </p>
+                <label htmlFor="staffKey" style={{ fontWeight: 600 }}>
+                    Staff-list key {op.org.staffKeyCipher ? "(saved; paste a new one to replace it)" : "(not set)"}
+                </label>
+                <input id="staffKey" name="staffKey" type="password" autoComplete="off" placeholder="do_live_…" className="input-dark" style={{ minHeight: 44 }} />
+                {keyError && <p role="alert" style={{ color: "var(--accent-rose)", margin: 0 }}>{keyError}</p>}
+                <button className="btn-primary" style={{ minHeight: 44 }}>Save</button>
+            </form>
+            <form action={saveModules} className="glass-card" style={{ padding: 24, display: "grid", gap: 14 }}>
+                <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>What your kiosks offer</h2>
+                <Toggle name="passes" label="Staff passes" on={op.org.passesEnabled}
+                    help="People tap a pass and what they take goes on their monthly statement." />
+                <Toggle name="card" label="Pay by card" on={op.org.cardEnabled}
+                    help={cardHelp} />
+                <Toggle name="camera" label="Camera greeting" on={op.org.cameraEnabled}
+                    help="The screen wakes and says hello when someone walks up. Nothing is recorded or sent anywhere." />
+                <Toggle name="lock" label="Smart lock" on={op.org.lockEnabled}
+                    help="Opens the fridge door after a tap or a card payment. Not connected to a lock yet." />
+                {modulesError && <p role="alert" style={{ color: "var(--accent-rose)", margin: 0 }}>Keep staff passes or card payments on, or no one can take anything.</p>}
+                <button className="btn-primary" style={{ minHeight: 44 }}>Save</button>
+            </form>
+            <p style={{ margin: 0 }}>{kioskCount} kiosk{kioskCount === 1 ? "" : "s"} set up.</p>
+        </section>
+    );
+}
 
-            {/* Revenue Chart */}
-            <div style={{ marginBottom: 32 }}>
-                <RevenueChart data={chartData} />
-            </div>
-
-            {/* Recent Transactions */}
-            <div className="data-table-wrap">
-                <div className="glass-card" style={{ padding: 24 }}>
-                    <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16 }}>
-                        Recent Transactions
-                    </h3>
-                    <table className="data-table">
-                        <thead>
-                            <tr>
-                                <th>Item</th>
-                                <th>Qty</th>
-                                <th>Amount</th>
-                                <th>Payment</th>
-                                <th>Date</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {sales.slice(0, 10).map((sale) => (
-                                <tr key={sale.id}>
-                                    <td style={{ color: "var(--text-primary)", fontWeight: 500 }}>
-                                        {sale.item_name}
-                                    </td>
-                                    <td>{sale.quantity}</td>
-                                    <td style={{ color: "var(--accent-emerald)" }}>
-                                        {formatCurrency(Number(sale.total_price))}
-                                    </td>
-                                    <td>
-                                        <span
-                                            className="badge"
-                                            style={{
-                                                background:
-                                                    sale.payment_method === "apple_pay"
-                                                        ? "rgba(59,130,246,0.15)"
-                                                        : sale.payment_method === "crypto"
-                                                            ? "rgba(245,158,11,0.15)"
-                                                            : "rgba(16,185,129,0.15)",
-                                                color:
-                                                    sale.payment_method === "apple_pay"
-                                                        ? "var(--accent-blue)"
-                                                        : sale.payment_method === "crypto"
-                                                            ? "var(--accent-amber)"
-                                                            : "var(--accent-emerald)",
-                                            }}
-                                        >
-                                            {sale.payment_method === "apple_pay"
-                                                ? "Apple Pay"
-                                                : sale.payment_method === "crypto"
-                                                    ? "Crypto"
-                                                    : "Card"}
-                                        </span>
-                                    </td>
-                                    <td style={{ fontSize: 13 }}>{formatDateTime(sale.sold_at)}</td>
-                                </tr>
-                            ))}
-                            {sales.length === 0 && (
-                                <tr>
-                                    <td colSpan={5} style={{ textAlign: "center", padding: 40, color: "var(--text-muted)" }}>
-                                        No transactions yet. Connect your Supabase to see data.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+function Toggle({ name, label, on, help }: { name: string; label: string; on: boolean; help: string }) {
+    return (
+        <label style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "2px 12px", alignItems: "start", cursor: "pointer" }}>
+            <input type="checkbox" name={name} defaultChecked={on} style={{ width: 20, height: 20, marginTop: 2 }} aria-describedby={`${name}Help`} />
+            <span style={{ fontWeight: 600 }}>{label}</span>
+            <span id={`${name}Help`} style={{ gridColumn: 2, color: "var(--text-secondary)", fontSize: 14 }}>{help}</span>
+        </label>
     );
 }

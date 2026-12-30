@@ -1,0 +1,65 @@
+# Tests the operator portal and builds its container image. It pushes the image to GitHub
+# Container Registry (ghcr.io/conmitto/openfridge-portal) and deploys nothing: the hosting picks
+# up a tag only when someone points it there (docs/cutover-runbook.md).
+name: Portal image
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: portal-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --workspace=apps/operator-portal --include-workspace-root=false
+      - run: npx tsc --noEmit
+        working-directory: apps/operator-portal
+      - run: npm test
+        working-directory: apps/operator-portal
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    # A fork's pull request gets a read-only token, so it builds the image without pushing it.
+    env:
+      PUSH: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: env.PUSH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/openfridge-portal
+          tags: |
+            type=sha,format=long
+            type=ref,event=pr
+            type=raw,value=main,enable=${{ github.ref == 'refs/heads/main' }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/operator-portal/Dockerfile
+          push: ${{ env.PUSH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
