@@ -40,7 +40,12 @@ export async function updateSession(request: NextRequest) {
         path.startsWith("/api") ||
         path.startsWith("/auth") ||
         path.startsWith("/_next") ||
-        path.startsWith("/favicon");
+        path.startsWith("/favicon") ||
+        // Files for search engines and AI crawlers, the same as on the microsites.
+        path === "/robots.txt" ||
+        path === "/sitemap.xml" ||
+        path === "/llms.txt" ||
+        path.startsWith("/.well-known/");
 
     // If not logged in and trying to access protected route → login
     if (!user && !isPublic) {
