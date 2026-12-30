@@ -9,8 +9,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "OpenFridge | Operator Portal",
-  description: "Manage your autonomous vending kiosks",
+  metadataBase: new URL("https://www.open-fridge.com"),
+  title: "Open Fridge",
+  description: "Self-serve fridges and staff pantries, run from an iPad.",
 };
 
 export default function RootLayout({

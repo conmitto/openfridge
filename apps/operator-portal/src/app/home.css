@@ -171,3 +171,5 @@
   .of-float-b { right: 0; }
 }
 .of-mock-item.is-on .of-mock-name { padding-right: 26px; }
+.of-addon-name a { color: var(--of-ink); text-decoration: underline; text-decoration-color: var(--of-line); text-underline-offset: 3px; }
+.of-addon-name a:hover { color: var(--of-blue); text-decoration-color: currentColor; }

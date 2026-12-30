@@ -24,6 +24,18 @@ export const metadata: Metadata = {
   description:
     "Open Fridge puts an iPad on a fridge you already own. People tap, take what they want, and pay by card or put it on a monthly statement. Stock counts run on Dock Optimizer's inventory manager.",
   alternates: { canonical: "https://www.open-fridge.com/" },
+  openGraph: {
+    type: "website",
+    url: "https://www.open-fridge.com/",
+    siteName: "Open Fridge",
+    title: "Open Fridge: a self-serve shop or staff pantry on a fridge you own",
+    description: "An iPad on your own fridge. People tap, take what they want, and pay by card or put it on a monthly statement.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Open Fridge: a self-serve shop or staff pantry on a fridge you own",
+    description: "An iPad on your own fridge. People tap, take what they want, and pay by card or put it on a monthly statement.",
+  },
   // Search Console ownership check for https://www.open-fridge.com/ (a public token).
   verification: { google: "mJd2HZwOSfPLoNbic0G5lgWix0Kt_C9oXmJWbKbOK8Q" },
 };
@@ -226,11 +238,17 @@ export default function LandingPage() {
               <h3>For larger operators</h3>
               <div className="of-grid-2">
                 <div>
-                  <p className="of-addon-name">Enterprise support <span>$800 a month</span></p>
+                  <p className="of-addon-name">
+                    <a href="https://conmitto.io/pricing#enterprise" data-track="addon_enterprise">Enterprise support</a>{" "}
+                    <span>$800 a month</span>
+                  </p>
                   <p>More regular updates, further customisation, finer data access controls, and a named security and data-protection contact.</p>
                 </div>
                 <div>
-                  <p className="of-addon-name">Integration Hub <span>$1,000 a month</span></p>
+                  <p className="of-addon-name">
+                    <a href="https://conmitto.io/pricing#addon-integration" data-track="addon_integration_hub">Integration Hub</a>{" "}
+                    <span>$1,000 a month</span>
+                  </p>
                   <p>Connections to your other systems, such as a staff directory or HR system, finance or payroll, or purchasing. Scoped with you first.</p>
                 </div>
               </div>
@@ -257,7 +275,6 @@ export default function LandingPage() {
             Open Fridge is built by <a href="https://conmitto.io">Conmitto Inc.</a>, the company behind{" "}
             <a href="https://dockoptimizer.com">Dock Optimizer</a>.
           </p>
-          <p>Conmitto Inc. · 21701 Stevens Creek Blvd #44, Cupertino CA 95014</p>
         </div>
       </footer>
     </div>
