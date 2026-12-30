@@ -100,6 +100,16 @@ describe("statement CSV", async () => {
         expect(csv).toContain(`"'=HYPERLINK(""x"")"`);
         expect(csv.split("\r\n")[0]).toContain("Amount (SGD)");
     });
+    it("writes an undo's negative quantity and amount as numbers a spreadsheet can add", () => {
+        const csv = statementCsv({
+            month: "2026-12", timeZone: "Asia/Singapore", fromUtc: "", toUtc: "", units: 0, amount: 0, unpricedUnits: 0,
+            consumers: [{ consumerId: 1, externalStaffId: "-S1", name: "Mei", costCentre: null, units: 0, amount: 0, unpricedUnits: 0,
+                lines: [{ atLocal: "2026-12-01T09:00:00", sku: "A", name: "Cola", quantity: -1, unitPrice: 2, amount: -2, kind: "undo" }] }],
+        }, "SGD");
+        const row = csv.split("\r\n")[1];
+        expect(row).toContain(`,-1,2,-2,`);
+        expect(row.startsWith(`"'-S1"`)).toBe(true); // text that looks like a formula is still guarded
+    });
 });
 
 describe("pairing code", () => {
@@ -143,5 +153,18 @@ describe("card amounts", () => {
         expect(priceBasket(items, [{ sku: "A", quantity: 3 }])).toBe("Only 2 Coke left.");
         expect(priceBasket(items, [{ sku: "B", quantity: 1 }])).toBe("Apple has no price, so it can't be bought by card.");
         expect(priceBasket(items, [{ sku: "Z", quantity: 1 }])).toMatch(/no longer here/);
+    });
+});
+
+describe("kiosk basket", async () => {
+    const { fitCart, namesFor } = await import("@/components/kiosk/basket");
+    const shelf = [{ sku: "FC-KAYA", name: "Kaya toast pack", available: 1 }, { sku: "FC-YAKULT", name: "Yakult", available: 8 }];
+    it("drops what left the shelf and caps what ran low", () => {
+        expect(fitCart({ "FC-KAYA": 3, "FC-KOPI": 1, "FC-YAKULT": 2 }, shelf)).toEqual({ "FC-KAYA": 1, "FC-YAKULT": 2 });
+        expect(fitCart({ "FC-KAYA": 1 }, [{ sku: "FC-KAYA", name: "Kaya", available: 0 }])).toEqual({});
+    });
+    it("names items instead of SKUs in a refusal", () => {
+        expect(namesFor("FC-YAKULT isn't stocked here.", shelf)).toBe("Yakult isn't stocked here.");
+        expect(namesFor("FC-KOPI isn't stocked here.", shelf)).toBe("FC-KOPI isn't stocked here.");
     });
 });

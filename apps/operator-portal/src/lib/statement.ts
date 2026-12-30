@@ -11,8 +11,10 @@ export async function loadStatement(staffKey: string, month: string) {
 }
 
 const cell = (v: unknown) => {
+    // A number goes out as a number, so an undo's -1 and -2.00 still add up in a spreadsheet.
+    if (typeof v === "number" && Number.isFinite(v)) return String(v);
     const s = v === null || v === undefined ? "" : String(v);
-    // Quote, and stop a spreadsheet reading a cell as a formula.
+    // Text is quoted, and kept from being read as a formula.
     return `"${(/^[=+\-@]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`;
 };
 

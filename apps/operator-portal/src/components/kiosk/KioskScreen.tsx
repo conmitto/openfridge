@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/money";
 import { BadgeBuffer } from "@/lib/badgeBuffer";
 import useFaceDetection from "./useFaceDetection";
 import type { WebcamFeedHandle } from "./WebcamFeed";
+import { fitCart, namesFor } from "./basket";
 
 const WebcamFeed = dynamic(() => import("./WebcamFeed"), { ssr: false });
 const CardPayment = dynamic(() => import("./CardPayment"), { ssr: false });
@@ -40,6 +41,7 @@ type Step =
 const SHOP_IDLE_MS = 60_000;
 const PAY_IDLE_MS = 180_000;
 const RECEIPT_MS = 8_000;
+const OFFLINE_RETRY_MS = 30_000;
 
 export default function KioskScreen({
     kioskName, locationName, currency, passesEnabled, cardKey, cameraEnabled, items, catalogError,
@@ -120,6 +122,21 @@ export default function KioskScreen({
         return () => clearTimeout(t);
     }, [step.kind, busy, reset]);
 
+    // The shelf reloaded mid-shop: drop what is gone and cap what ran low.
+    useEffect(() => {
+        setCart((c) => {
+            const next = fitCart(c, items);
+            return Object.keys(next).length === Object.keys(c).length && Object.entries(next).every(([k, v]) => c[k] === v) ? c : next;
+        });
+    }, [items]);
+
+    // The item list didn't load: keep asking, so the fridge comes back on its own.
+    useEffect(() => {
+        if (!catalogError || step.kind !== "idle") return;
+        const t = setInterval(() => router.refresh(), OFFLINE_RETRY_MS);
+        return () => clearInterval(t);
+    }, [catalogError, step.kind, router]);
+
     async function onTap(badge: string) {
         setStep({ kind: "checking" });
         setMessage(null);
@@ -173,6 +190,13 @@ export default function KioskScreen({
         setStep({ kind: "shop", mode: "card" });
     }
 
+    // Dock Optimizer said no (sold out, gone, repriced): say it with item names, and reload the
+    // shelf so the basket can be fixed against what is really there.
+    function refused(error: string) {
+        setMessage(namesFor(error, items));
+        router.refresh();
+    }
+
     async function onDone() {
         if (step.kind !== "shop") return;
         setBusy(true);
@@ -184,14 +208,14 @@ export default function KioskScreen({
             const r = await post("/api/kiosk/card", { lines });
             setBusy(false);
             if (r.ok) setStep({ kind: "pay", sessionId: String(r.json.sessionId), clientSecret: String(r.json.clientSecret), total: Number(r.json.total) });
-            else setMessage(String(r.json.error ?? "The card payment couldn't be started."));
+            else refused(String(r.json.error ?? "The card payment couldn't be started."));
             return;
         }
         const r = await post("/api/kiosk/take", { sessionId: step.sessionId, lines });
         setBusy(false);
         if (r.ok) setStep({ kind: "done", sessionId: step.sessionId, name: step.name, paid: false, receipt: r.json as unknown as Receipt });
         else if (r.status === 410) reset(String(r.json.error));
-        else setMessage(String(r.json.error ?? "That couldn't be recorded."));
+        else refused(String(r.json.error ?? "That couldn't be recorded."));
     }
 
     // Stripe says the card went through: record the take. Retried a few times, because the money has
@@ -265,17 +289,17 @@ export default function KioskScreen({
                         <p role="status" style={{ fontSize: 28, fontWeight: 700, color: "var(--accent-emerald)", margin: 0 }}>Hello!</p>
                     )}
                     <h1 style={{ fontSize: 44, fontWeight: 800, margin: 0 }}>
-                        {step.kind === "checking" ? "One moment…" : passesEnabled ? "Tap your staff pass" : "Take what you like"}
+                        {step.kind === "checking" ? "One moment…" : catalogError ? "This fridge is offline" : passesEnabled ? "Tap your staff pass" : "Take what you like"}
                     </h1>
                     <p style={{ fontSize: 20, color: "var(--text-secondary)", margin: 0 }}>
-                        {passesEnabled ? "Hold it against the reader, then choose what you take." : "Choose your items, then pay by card."}
+                        {catalogError ? "It will come back by itself. Please try again in a minute." : passesEnabled ? "Hold it against the reader, then choose what you take." : "Choose your items, then pay by card."}
                     </p>
-                    {cardKey && step.kind === "idle" && (
+                    {cardKey && step.kind === "idle" && !catalogError && (
                         <button className={passesEnabled ? "btn-secondary" : "btn-primary"} onClick={startCard} style={{ minHeight: 64, fontSize: 20, padding: "0 40px", marginTop: 16 }}>
                             {passesEnabled ? "No pass? Pay by card" : "Start"}
                         </button>
                     )}
-                    {catalogError && <p style={{ color: "var(--accent-rose)" }}>The item list didn&apos;t load: {catalogError}</p>}
+                    {catalogError && <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>The item list didn&apos;t load: {catalogError}</p>}
                     {passesEnabled && <input
                         ref={readerRef}
                         aria-label="Pass reader"
