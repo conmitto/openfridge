@@ -1,487 +1,271 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import "./home.css";
 import {
-  Snowflake,
-  Lock,
-  CreditCard,
-  BarChart3,
-  Bot,
-  ChevronRight,
-  Zap,
-  Shield,
-  Eye,
-  Package,
-  Settings,
-  DollarSign,
   ArrowRight,
-  ExternalLink,
-  FileText,
+  BadgeCheck,
+  Boxes,
+  Camera,
+  Check,
+  CreditCard,
+  FileSpreadsheet,
+  IdCard,
+  Lock,
+  Receipt,
+  Snowflake,
+  Tablet,
 } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Open Fridge | Turn a fridge you own into a self-serve shop or staff pantry",
+  description:
+    "Open Fridge puts an iPad on a fridge you already own. People tap, take what they want, and pay by card or put it on a monthly statement. Stock counts run on Dock Optimizer's inventory manager.",
+  alternates: { canonical: "https://www.open-fridge.com/" },
+};
+
+// A full page load, not a client-side link, so analytics never follow a visitor onto the kiosk.
+const DEMO_KIOSK = "/kiosk/a1b2c3d4-0001-4000-8000-000000000001";
 
 export default function LandingPage() {
   return (
-    <div style={{
-      color: "#e2e8f0",
-      fontFamily: "Inter, system-ui, sans-serif",
-      position: "relative",
-    }}>
-      {/* Animated mesh background */}
-      <div className="landing-bg" />
-      {/* Noise texture overlay */}
-      <div className="landing-noise" />
-
-      {/* All content above the bg layers */}
-      <div style={{ position: "relative", zIndex: 2 }}>
-
-        {/* Nav */}
-        <nav className="landing-nav" style={{
-          display: "flex", justifyContent: "space-between", alignItems: "center",
-          padding: "20px 40px", maxWidth: 1200, margin: "0 auto",
-          position: "sticky", top: 0, zIndex: 50,
-          background: "rgba(5,8,16,0.8)",
-          backdropFilter: "blur(24px)",
-          WebkitBackdropFilter: "blur(24px)",
-          borderBottom: "1px solid rgba(255,255,255,0.04)",
-        }}>
-          <div className="landing-nav-logo" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{
-              width: 40, height: 40, borderRadius: 12,
-              background: "linear-gradient(135deg, #3b82f6, #8b5cf6)",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              boxShadow: "0 4px 20px rgba(59,130,246,0.25)",
-            }}>
-              <Snowflake size={20} color="white" />
-            </div>
-            <span style={{
-              fontSize: 22, fontWeight: 800, letterSpacing: "-0.03em",
-              background: "linear-gradient(135deg, #f1f5f9, #94a3b8)",
-              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-            }}>
-              OpenFridge
-            </span>
-            <span style={{
-              fontSize: 11, fontWeight: 500, color: "#475569",
-              marginLeft: 2, letterSpacing: "0.02em",
-            }}>
-              by{" "}
-              <a
-                href="https://conmitto.io"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "#64748b", textDecoration: "none", transition: "color 0.2s" }}
-              >
-                Conmitto
-              </a>
-            </span>
-          </div>
-          <div className="landing-nav-buttons" style={{ display: "flex", gap: 12 }}>
-            <Link href="/login" style={{
-              padding: "10px 20px", borderRadius: 12,
-              background: "rgba(255,255,255,0.04)",
-              border: "1px solid rgba(255,255,255,0.08)",
-              color: "#94a3b8", fontSize: 14, fontWeight: 600,
-              textDecoration: "none",
-              transition: "all 0.2s ease",
-            }}>
-              Sign In
-            </Link>
-            <Link href="/signup" className="landing-cta" style={{
-              padding: "10px 20px", borderRadius: 12,
-              background: "linear-gradient(135deg, #3b82f6, #8b5cf6)",
-              color: "white", fontSize: 14, fontWeight: 600,
-              textDecoration: "none",
-              boxShadow: "0 4px 20px rgba(59,130,246,0.25)",
-            }}>
-              Get Started
-            </Link>
-          </div>
-        </nav>
-
-        {/* Hero */}
-        <section className="landing-hero" style={{
-          maxWidth: 1200, margin: "0 auto", padding: "120px 40px 80px",
-          textAlign: "center", position: "relative",
-        }}>
-          {/* Ambient glow */}
-          <div style={{
-            position: "absolute", top: "-30%", left: "50%", transform: "translateX(-50%)",
-            width: 800, height: 500,
-            background: "radial-gradient(ellipse, rgba(59,130,246,0.07) 0%, rgba(139,92,246,0.04) 40%, transparent 70%)",
-            pointerEvents: "none",
-          }} />
-
-          <div className="landing-badge" style={{
-            display: "inline-flex", alignItems: "center", gap: 8,
-            padding: "10px 22px", borderRadius: 50,
-            background: "rgba(59,130,246,0.07)",
-            border: "1px solid rgba(59,130,246,0.12)",
-            color: "#60a5fa", fontSize: 13, fontWeight: 600,
-            marginBottom: 32,
-            backdropFilter: "blur(8px)",
-          }}>
-            <Zap size={14} />
-            Autonomous Vending, Reimagined
-          </div>
-          <h1 style={{
-            fontSize: "clamp(36px, 6vw, 72px)",
-            fontWeight: 800, lineHeight: 1.04,
-            letterSpacing: "-0.045em",
-            marginBottom: 28,
-          }}>
-            <span style={{
-              background: "linear-gradient(140deg, #ffffff 0%, #e2e8f0 25%, #3b82f6 55%, #8b5cf6 85%, #c084fc 100%)",
-              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-            }}>
-              Turn any fridge into<br />a smart vending kiosk
-            </span>
-          </h1>
-          <p style={{
-            fontSize: "clamp(16px, 2vw, 20px)",
-            color: "#64748b", lineHeight: 1.7,
-            maxWidth: 560, margin: "0 auto 44px",
-            letterSpacing: "-0.01em",
-          }}>
-            Accept payments, track inventory, and manage your autonomous
-            vending machines from one beautiful dashboard.
-          </p>
-          <div className="landing-hero-buttons" style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
-            <Link href="/signup" className="landing-cta" style={{
-              padding: "18px 36px", borderRadius: 18,
-              background: "linear-gradient(135deg, #3b82f6, #7c3aed)",
-              color: "white", fontSize: 16, fontWeight: 700,
-              textDecoration: "none",
-              display: "inline-flex", alignItems: "center", gap: 10,
-              boxShadow: "0 8px 30px rgba(59,130,246,0.3), 0 0 0 1px rgba(59,130,246,0.15)",
-              letterSpacing: "-0.01em",
-            }}>
-              Start Free <ChevronRight size={18} />
-            </Link>
-            <Link href="/kiosk/a1b2c3d4-0001-4000-8000-000000000001" style={{
-              padding: "18px 36px", borderRadius: 18,
-              background: "rgba(255,255,255,0.03)",
-              border: "1px solid rgba(255,255,255,0.08)",
-              color: "#94a3b8", fontSize: 16, fontWeight: 600,
-              textDecoration: "none",
-              display: "inline-flex", alignItems: "center", gap: 10,
-              transition: "all 0.3s ease",
-              backdropFilter: "blur(8px)",
-            }}>
-              <Eye size={18} /> View Demo Kiosk
-            </Link>
-          </div>
-        </section>
-
-        {/* Divider */}
-        <div className="landing-divider" />
-
-        {/* Features */}
-        <section className="landing-features" style={{
-          maxWidth: 1200, margin: "0 auto", padding: "80px 40px 100px",
-        }}>
-          <div style={{ textAlign: "center", marginBottom: 56 }}>
-            <span style={{
-              fontSize: 12, fontWeight: 700, letterSpacing: "0.14em",
-              textTransform: "uppercase", color: "#3b82f6", marginBottom: 14,
-              display: "block",
-            }}>
-              FEATURES
-            </span>
-            <h2 style={{
-              fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800,
-              letterSpacing: "-0.03em",
-              background: "linear-gradient(135deg, #f1f5f9, #94a3b8)",
-              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-            }}>
-              Everything you need to sell smarter
-            </h2>
-          </div>
-          <div className="landing-features-grid" style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-            gap: 20,
-          }}>
-            {features.map((f, i) => (
-              <div key={i} className="landing-card">
-                <div style={{
-                  width: 52, height: 52, borderRadius: 16,
-                  background: f.bgColor, display: "flex",
-                  alignItems: "center", justifyContent: "center",
-                  marginBottom: 20,
-                  boxShadow: f.shadow,
-                }}>
-                  <f.icon size={24} color={f.iconColor} />
-                </div>
-                <h3 style={{
-                  fontSize: 18, fontWeight: 700,
-                  color: "#f1f5f9", marginBottom: 10,
-                  letterSpacing: "-0.02em",
-                }}>
-                  {f.title}
-                </h3>
-                <p style={{
-                  fontSize: 14, color: "#64748b",
-                  lineHeight: 1.7,
-                }}>
-                  {f.desc}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Divider */}
-        <div className="landing-divider" />
-
-        {/* How It Works */}
-        <section className="landing-section" style={{
-          maxWidth: 1200, margin: "0 auto", padding: "80px 40px 100px",
-        }}>
-          <div style={{ textAlign: "center", marginBottom: 56 }}>
-            <span style={{
-              fontSize: 12, fontWeight: 700, letterSpacing: "0.14em",
-              textTransform: "uppercase", color: "#3b82f6", marginBottom: 14,
-              display: "block",
-            }}>
-              HOW IT WORKS
-            </span>
-            <h2 style={{
-              fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800,
-              letterSpacing: "-0.03em",
-              background: "linear-gradient(135deg, #f1f5f9, #94a3b8)",
-              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-            }}>
-              Up and running in 3 steps
-            </h2>
-          </div>
-
-          <div className="landing-steps-grid" style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-            gap: 32,
-          }}>
-            {howItWorks.map((step, i) => (
-              <div key={i} className="landing-card" style={{
-                textAlign: "center",
-              }}>
-                <div style={{
-                  width: 64, height: 64, borderRadius: 20,
-                  background: step.bgColor,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  margin: "0 auto 20px",
-                  boxShadow: step.shadow,
-                }}>
-                  <step.icon size={28} color={step.iconColor} />
-                </div>
-                <div style={{
-                  position: "absolute", top: 16, left: 20,
-                  width: 28, height: 28, borderRadius: 8,
-                  background: "rgba(59,130,246,0.1)",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 13, fontWeight: 800, color: "#3b82f6",
-                }}>
-                  {i + 1}
-                </div>
-                <h3 style={{
-                  fontSize: 20, fontWeight: 700, color: "#f1f5f9",
-                  marginBottom: 10, letterSpacing: "-0.02em",
-                }}>
-                  {step.title}
-                </h3>
-                <p style={{ fontSize: 14, color: "#64748b", lineHeight: 1.7 }}>
-                  {step.desc}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Divider */}
-        <div className="landing-divider" />
-
-        {/* Notion Doc Link */}
-        <section className="landing-notion-section" style={{
-          maxWidth: 700, margin: "0 auto", padding: "0 40px",
-          marginTop: 80,
-        }}>
-          <a
-            href="https://tinyurl.com/open-fridge"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="landing-notion-card"
-            style={{
-              display: "flex", alignItems: "center", gap: 20,
-              padding: "24px 28px",
-              textDecoration: "none",
-              color: "inherit",
-            }}
-          >
-            <div style={{
-              width: 52, height: 52, borderRadius: 16, flexShrink: 0,
-              background: "rgba(59,130,246,0.1)",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              boxShadow: "0 4px 15px rgba(59,130,246,0.12)",
-            }}>
-              <FileText size={24} color="#3b82f6" />
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{
-                fontSize: 16, fontWeight: 700, color: "#f1f5f9",
-                marginBottom: 4, letterSpacing: "-0.02em",
-              }}>
-                Product Overview
-              </div>
-              <div style={{
-                fontSize: 13, color: "#64748b", lineHeight: 1.5,
-              }}>
-                Read the full OpenFridge product doc — features, architecture, and roadmap.
-              </div>
-            </div>
-            <ExternalLink size={18} color="#475569" style={{ flexShrink: 0 }} />
-          </a>
-        </section>
-
-        {/* Final CTA */}
-        <section className="landing-cta-section" style={{
-          maxWidth: 800, margin: "0 auto", padding: "100px 40px",
-          textAlign: "center",
-        }}>
-          <h2 style={{
-            fontSize: "clamp(28px, 5vw, 48px)", fontWeight: 800,
-            letterSpacing: "-0.04em", lineHeight: 1.12,
-            marginBottom: 18,
-          }}>
-            <span style={{
-              background: "linear-gradient(140deg, #ffffff 10%, #e2e8f0 30%, #3b82f6 65%, #8b5cf6 90%)",
-              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-            }}>
-              Ready to transform your fridge?
-            </span>
-          </h2>
-          <p style={{
-            fontSize: "clamp(15px, 2vw, 18px)",
-            color: "#64748b", lineHeight: 1.7,
-            maxWidth: 500, margin: "0 auto 40px",
-          }}>
-            Start selling today. No hardware required — just an iPad, a fridge, and 5 minutes.
-          </p>
-          <Link href="/signup" className="landing-cta" style={{
-            padding: "20px 44px", borderRadius: 20,
-            background: "linear-gradient(135deg, #3b82f6, #7c3aed)",
-            color: "white", fontSize: 17, fontWeight: 700,
-            textDecoration: "none",
-            display: "inline-flex", alignItems: "center", gap: 10,
-            boxShadow: "0 10px 40px rgba(59,130,246,0.3), 0 0 0 1px rgba(59,130,246,0.15)",
-            letterSpacing: "-0.01em",
-          }}>
-            Get Started Free <ArrowRight size={20} />
+    <div className="of-page">
+      <header className="of-nav">
+        <div className="of-wrap of-nav-row">
+          <Link href="/" className="of-brand" aria-label="Open Fridge home">
+            <span className="of-mark"><Snowflake size={18} color="#fff" /></span>
+            <span>Open Fridge</span>
+            <span className="of-by">by Conmitto</span>
           </Link>
+          <nav className="of-nav-links" aria-label="Main">
+            <a href="#how" className="of-hide-sm">How it works</a>
+            <a href="#pricing" className="of-hide-sm">Pricing</a>
+            <Link href="/login">Sign in</Link>
+            <Link href="/signup" className="of-btn of-btn-sm">Get started</Link>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section className="of-hero">
+          <div className="of-wrap of-hero-grid">
+            <div>
+              <p className="of-eyebrow">Self-serve fridges, on your own hardware</p>
+              <h1>Sell from a fridge you already own, or run a staff pantry, from one iPad.</h1>
+              <p className="of-lede">
+                Open Fridge puts an iPad on your fridge. People tap, take what they want, and either pay
+                by card or put it on a monthly statement. You keep your fridge, your iPad and your stock.
+                We add the till, the counts and the paperwork.
+              </p>
+              <div className="of-cta-row">
+                <Link href="/signup" className="of-btn">Get started <ArrowRight size={18} /></Link>
+                <a href={DEMO_KIOSK} className="of-btn of-btn-ghost">Try the demo kiosk</a>
+              </div>
+            </div>
+            <KioskMock />
+          </div>
         </section>
 
-        {/* Footer */}
-        <footer className="landing-footer" style={{
-          padding: "36px 40px",
-          textAlign: "center",
-          color: "#334155", fontSize: 13,
-        }}>
-          <div className="landing-divider" style={{ marginBottom: 28 }} />
-          <div style={{
-            display: "flex", justifyContent: "center", alignItems: "center",
-            gap: 6, flexWrap: "wrap",
-          }}>
-            <span>© 2026</span>
-            <a
-              href="https://conmitto.io"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="landing-footer-link"
-              style={{ fontWeight: 600 }}
-            >
-              Conmitto Inc
-            </a>
-            <span>·</span>
-            <span>Built for autonomous vending</span>
+        <section className="of-section" aria-labelledby="modes">
+          <div className="of-wrap">
+            <h2 id="modes">Two ways to run a fridge</h2>
+            <div className="of-grid-2">
+              <article className="of-card">
+                <CreditCard className="of-icon" />
+                <h3>Pay by card</h3>
+                <p>
+                  For a shop, a studio or a lobby. People pick items on the iPad and pay by card. Payments
+                  run on Stripe, and stock comes off the count once each payment clears.
+                </p>
+              </article>
+              <article className="of-card">
+                <IdCard className="of-icon" />
+                <h3>Staff pass <span className="of-tag">In pilot</span></h3>
+                <p>
+                  For an office pantry or a staff canteen. Staff tap their work pass and take what they
+                  need. Nobody pays at the fridge. At the end of the month you get one statement, by person,
+                  priced in your own currency.
+                </p>
+              </article>
+            </div>
           </div>
-        </footer>
+        </section>
 
-      </div>
+        <section className="of-section of-alt" id="how" aria-labelledby="how-h">
+          <div className="of-wrap">
+            <h2 id="how-h">How it works</h2>
+            <ol className="of-steps">
+              <li className="of-card">
+                <Tablet className="of-icon" />
+                <h3>Put an iPad on the fridge</h3>
+                <p>Any recent iPad on a mount or a stand. Pair it to your account with a short code.</p>
+              </li>
+              <li className="of-card">
+                <FileSpreadsheet className="of-icon" />
+                <h3>Load your products</h3>
+                <p>
+                  Add items one by one, or load the whole list from a spreadsheet: CSV, Excel, or a file
+                  downloaded from Google Sheets. Staff lists load the same way.
+                </p>
+              </li>
+              <li className="of-card">
+                <Receipt className="of-icon" />
+                <h3>People tap and take</h3>
+                <p>
+                  Every take is recorded against the item and the person or the card. A mistaken tap can be
+                  undone from the receipt on screen.
+                </p>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <section className="of-section" aria-labelledby="inv">
+          <div className="of-wrap of-split">
+            <div>
+              <h2 id="inv">Inventory included</h2>
+              <p>
+                Every Open Fridge account comes with a basic inventory manager, run on Dock Optimizer, the
+                logistics platform Conmitto builds for warehouses, carriers and shippers. For now it is
+                included in the price.
+              </p>
+              <ul className="of-checks">
+                <li><Check size={18} /> Stock counts that fall as items are taken</li>
+                <li><Check size={18} /> Reorder points, with suggested quantities in whole cases</li>
+                <li><Check size={18} /> A monthly statement by person, with a CSV download</li>
+                <li><Check size={18} /> Count variance, so you can see what went missing</li>
+              </ul>
+              <p className="of-note">
+                Staff passes, statements and the Dock Optimizer inventory link are in pilot now.
+              </p>
+            </div>
+            <div className="of-card of-card-quiet">
+              <Boxes className="of-icon" />
+              <h3>Already on Dock Optimizer?</h3>
+              <p>
+                If your organisation runs inventory in Dock Optimizer, a fridge is one more location. Items,
+                prices and staff come from the account you already have.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="of-section of-alt" aria-labelledby="mods">
+          <div className="of-wrap">
+            <h2 id="mods">Add what your site needs</h2>
+            <p className="of-sub">The iPad on its own is enough to start. These are optional, and you can add them later.</p>
+            <div className="of-grid-3">
+              <article className="of-card">
+                <IdCard className="of-icon" />
+                <h3>Pass reader</h3>
+                <p>A USB reader for the staff passes you already use. Works with staff-pass fridges.</p>
+              </article>
+              <article className="of-card">
+                <Lock className="of-icon" />
+                <h3>Smart lock <span className="of-tag of-tag-muted">Coming</span></h3>
+                <p>Keep the door shut until someone has paid or tapped a pass, and lock it again after.</p>
+              </article>
+              <article className="of-card">
+                <Camera className="of-icon" />
+                <h3>Camera <span className="of-tag of-tag-muted">Optional</span></h3>
+                <p>A greeting when someone walks up, for fun spaces. Workplace setups usually leave it off.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="of-section" id="pricing" aria-labelledby="price-h">
+          <div className="of-wrap">
+            <h2 id="price-h">Pricing: pick one</h2>
+            <p className="of-sub">All prices in US dollars, billed monthly in arrears. Inventory is included in each.</p>
+            <div className="of-grid-3 of-prices">
+              <article className="of-card of-price">
+                <h3>Pay as you sell</h3>
+                <p className="of-amount">5%<span> of each card sale</span></p>
+                <p>Plus Stripe&apos;s standard card processing fee. Suits fridges that take card payments.</p>
+              </article>
+              <article className="of-card of-price of-price-lead">
+                <span className="of-tag">Most teams</span>
+                <h3>Per user</h3>
+                <p className="of-amount">$1<span> per user a month</span></p>
+                <p>Counted as everyone set up to date. Suits staff-pass pantries with a steady team.</p>
+              </article>
+              <article className="of-card of-price">
+                <h3>Per transaction</h3>
+                <p className="of-amount">$0.25<span> per tap session</span></p>
+                <p>One tap, however many items are taken. Suits sites where many people visit now and then.</p>
+              </article>
+            </div>
+            <div className="of-addons">
+              <h3>For larger operators</h3>
+              <div className="of-grid-2">
+                <div>
+                  <p className="of-addon-name">Enterprise support <span>$800 a month</span></p>
+                  <p>More regular updates, further customisation, finer data access controls, and a named security and data-protection contact.</p>
+                </div>
+                <div>
+                  <p className="of-addon-name">Integration Hub <span>$1,000 a month</span></p>
+                  <p>Connections to your other systems, such as a staff directory or HR system, finance or payroll, or purchasing. Scoped with you first.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="of-section of-final">
+          <div className="of-wrap of-final-inner">
+            <BadgeCheck className="of-icon" />
+            <h2>Set up your first fridge</h2>
+            <p>You need a fridge, an iPad and a list of what goes in it.</p>
+            <div className="of-cta-row of-center">
+              <Link href="/signup" className="of-btn">Get started <ArrowRight size={18} /></Link>
+              <a href={DEMO_KIOSK} className="of-btn of-btn-ghost">Try the demo kiosk</a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="of-footer">
+        <div className="of-wrap of-footer-row">
+          <p>
+            Open Fridge is built by <a href="https://conmitto.io">Conmitto Inc.</a>, the company behind{" "}
+            <a href="https://dockoptimizer.com">Dock Optimizer</a>.
+          </p>
+          <p>Conmitto Inc. · 21701 Stevens Creek Blvd #44, Cupertino CA 95014</p>
+        </div>
+      </footer>
     </div>
   );
 }
 
-const features = [
-  {
-    icon: CreditCard,
-    title: "Apple Pay & Stripe",
-    desc: "Accept tap-to-pay, cards, and crypto. One-tap checkout on iPad with Apple Pay Express Checkout.",
-    bgColor: "rgba(59,130,246,0.1)",
-    iconColor: "#3b82f6",
-    shadow: "0 4px 15px rgba(59,130,246,0.15)",
-  },
-  {
-    icon: Lock,
-    title: "Smart Lock Integration",
-    desc: "Coming soon: connect a smart lock so the fridge opens after payment and locks itself again.",
-    bgColor: "rgba(16,185,129,0.1)",
-    iconColor: "#10b981",
-    shadow: "0 4px 15px rgba(16,185,129,0.15)",
-  },
-  {
-    icon: BarChart3,
-    title: "Real-Time Dashboard",
-    desc: "Revenue tracking, sales analytics, and inventory levels — all updating in real time.",
-    bgColor: "rgba(139,92,246,0.1)",
-    iconColor: "#8b5cf6",
-    shadow: "0 4px 15px rgba(139,92,246,0.15)",
-  },
-  {
-    icon: Bot,
-    title: "AI Agent",
-    desc: "Proactive alerts for low stock and machine issues. Ask questions about your business in natural language.",
-    bgColor: "rgba(245,158,11,0.1)",
-    iconColor: "#f59e0b",
-    shadow: "0 4px 15px rgba(245,158,11,0.15)",
-  },
-  {
-    icon: Eye,
-    title: "Face Detection Greeting",
-    desc: "Camera-powered idle screen detects customers and greets them by voice to drive engagement.",
-    bgColor: "rgba(236,72,153,0.1)",
-    iconColor: "#ec4899",
-    shadow: "0 4px 15px rgba(236,72,153,0.15)",
-  },
-  {
-    icon: Shield,
-    title: "Your Own Kiosks",
-    desc: "Each operator signs in to manage their own kiosks, inventory and sales.",
-    bgColor: "rgba(6,182,212,0.1)",
-    iconColor: "#06b6d4",
-    shadow: "0 4px 15px rgba(6,182,212,0.15)",
-  },
-];
-
-const howItWorks = [
-  {
-    icon: Package,
-    title: "Install & Connect",
-    desc: "Place an iPad on your fridge. No complex wiring needed.",
-    bgColor: "rgba(59,130,246,0.1)",
-    iconColor: "#3b82f6",
-    shadow: "0 6px 20px rgba(59,130,246,0.15)",
-  },
-  {
-    icon: Settings,
-    title: "Configure Your Kiosk",
-    desc: "Set up your inventory, prices, and payment methods from the dashboard. Choose your iPad placement — on the door or countertop.",
-    bgColor: "rgba(139,92,246,0.1)",
-    iconColor: "#8b5cf6",
-    shadow: "0 6px 20px rgba(139,92,246,0.15)",
-  },
-  {
-    icon: DollarSign,
-    title: "Start Earning",
-    desc: "Customers tap to browse, pay with Apple Pay or card, and grab their items. You track everything in real time.",
-    bgColor: "rgba(16,185,129,0.1)",
-    iconColor: "#10b981",
-    shadow: "0 6px 20px rgba(16,185,129,0.15)",
-  },
-];
-
+function KioskMock() {
+  const items = [
+    { name: "Sparkling water", price: "$1.50", left: 12 },
+    { name: "Greek yoghurt", price: "$2.25", left: 6 },
+    { name: "Trail mix", price: "$2.00", left: 9 },
+    { name: "Cold brew", price: "$3.00", left: 4 },
+  ];
+  return (
+    <figure className="of-mock" aria-label="Example kiosk screen">
+      <div className="of-mock-screen">
+        <div className="of-mock-top">
+          <span>Level 3 pantry</span>
+          <span className="of-mock-hi">Hi, Sam</span>
+        </div>
+        <div className="of-mock-grid">
+          {items.map((it) => (
+            <div key={it.name} className="of-mock-item">
+              <span className="of-mock-name">{it.name}</span>
+              <span className="of-mock-price">{it.price}</span>
+              <span className="of-mock-left">{it.left} left</span>
+            </div>
+          ))}
+        </div>
+        <div className="of-mock-bar">
+          <span>2 items · $3.75</span>
+          <span className="of-mock-done">Done</span>
+        </div>
+      </div>
+      <figcaption className="of-mock-caption">Example screen, made-up items</figcaption>
+    </figure>
+  );
+}
