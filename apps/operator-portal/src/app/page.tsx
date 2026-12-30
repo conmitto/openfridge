@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./home.css";
+import HeroStory from "@/components/HeroStory";
+import LiveDemo from "@/components/LiveDemo";
+import { CONTACT_HREF, DEMO_KIOSK_PATH } from "@/lib/demo";
 import {
   ArrowRight,
   BadgeCheck,
@@ -23,8 +26,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://www.open-fridge.com/" },
 };
 
-// A full page load, not a client-side link, so analytics never follow a visitor onto the kiosk.
-const DEMO_KIOSK = "/kiosk/a1b2c3d4-0001-4000-8000-000000000001";
+// Plain <a> links (a full page load) into the demo kiosk, so it starts fresh.
+const DEMO_KIOSK = DEMO_KIOSK_PATH;
 
 export default function LandingPage() {
   return (
@@ -40,13 +43,14 @@ export default function LandingPage() {
             <a href="#how" className="of-hide-sm">How it works</a>
             <a href="#pricing" className="of-hide-sm">Pricing</a>
             <Link href="/login">Sign in</Link>
-            <Link href="/signup" className="of-btn of-btn-sm">Get started</Link>
+            <Link href="/signup" className="of-btn of-btn-sm" data-track="nav_signup">Get started</Link>
           </nav>
         </div>
       </header>
 
       <main>
         <section className="of-hero">
+          <div className="of-hero-bg" aria-hidden="true"><span /><span /><span /></div>
           <div className="of-wrap of-hero-grid">
             <div>
               <p className="of-eyebrow">Self-serve fridges, on your own hardware</p>
@@ -57,11 +61,32 @@ export default function LandingPage() {
                 We add the till, the counts and the paperwork.
               </p>
               <div className="of-cta-row">
-                <Link href="/signup" className="of-btn">Get started <ArrowRight size={18} /></Link>
-                <a href={DEMO_KIOSK} className="of-btn of-btn-ghost">Try the demo kiosk</a>
+                <Link href="/signup" className="of-btn" data-track="hero_signup">Get started <ArrowRight size={18} /></Link>
+                <a href="#demo" className="of-btn of-btn-ghost" data-track="hero_demo">Try the live demo</a>
               </div>
             </div>
-            <KioskMock />
+            <HeroStory />
+          </div>
+        </section>
+
+        <section className="of-section of-demo" id="demo" aria-labelledby="demo-h">
+          <div className="of-wrap of-demo-grid">
+            <div className="of-demo-copy">
+              <p className="of-eyebrow">Live demo</p>
+              <h2 id="demo-h">This is the real kiosk. Try it.</h2>
+              <p>
+                Tap the screen to start, add a few items and check out. Payments here run on Stripe&apos;s test
+                mode, so use card 4242 4242 4242 4242 with any future date and any CVC. Nothing is charged.
+              </p>
+              <div className="of-cta-row">
+                <Link href="/signup" className="of-btn" data-track="demo_section_signup">Set up your fridge <ArrowRight size={18} /></Link>
+                <a href={CONTACT_HREF} className="of-btn of-btn-ghost" data-track="demo_section_contact">Talk to us</a>
+              </div>
+              <p className="of-note of-demo-full">
+                <a href={DEMO_KIOSK} data-track="demo_open_full">Open the demo full screen</a>, the way it looks on an iPad.
+              </p>
+            </div>
+            <LiveDemo />
           </div>
         </section>
 
@@ -217,8 +242,8 @@ export default function LandingPage() {
             <h2>Set up your first fridge</h2>
             <p>You need a fridge, an iPad and a list of what goes in it.</p>
             <div className="of-cta-row of-center">
-              <Link href="/signup" className="of-btn">Get started <ArrowRight size={18} /></Link>
-              <a href={DEMO_KIOSK} className="of-btn of-btn-ghost">Try the demo kiosk</a>
+              <Link href="/signup" className="of-btn" data-track="final_signup">Get started <ArrowRight size={18} /></Link>
+              <a href={CONTACT_HREF} className="of-btn of-btn-ghost" data-track="final_contact">Talk to us</a>
             </div>
           </div>
         </section>
@@ -234,38 +259,5 @@ export default function LandingPage() {
         </div>
       </footer>
     </div>
-  );
-}
-
-function KioskMock() {
-  const items = [
-    { name: "Sparkling water", price: "$1.50", left: 12 },
-    { name: "Greek yoghurt", price: "$2.25", left: 6 },
-    { name: "Trail mix", price: "$2.00", left: 9 },
-    { name: "Cold brew", price: "$3.00", left: 4 },
-  ];
-  return (
-    <figure className="of-mock" aria-label="Example kiosk screen">
-      <div className="of-mock-screen">
-        <div className="of-mock-top">
-          <span>Level 3 pantry</span>
-          <span className="of-mock-hi">Hi, Sam</span>
-        </div>
-        <div className="of-mock-grid">
-          {items.map((it) => (
-            <div key={it.name} className="of-mock-item">
-              <span className="of-mock-name">{it.name}</span>
-              <span className="of-mock-price">{it.price}</span>
-              <span className="of-mock-left">{it.left} left</span>
-            </div>
-          ))}
-        </div>
-        <div className="of-mock-bar">
-          <span>2 items · $3.75</span>
-          <span className="of-mock-done">Done</span>
-        </div>
-      </div>
-      <figcaption className="of-mock-caption">Example screen, made-up items</figcaption>
-    </figure>
   );
 }

@@ -2,13 +2,18 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notFound } from "next/navigation";
 import type { Machine, Inventory } from "@/lib/supabase/types";
 import KioskClient from "@/components/kiosk/KioskClient";
+import DemoShell from "@/components/kiosk/DemoShell";
+import { DEMO_MACHINE_ID } from "@/lib/demo";
 
 export default async function KioskPage({
     params,
+    searchParams,
 }: {
     params: Promise<{ machineId: string }>;
+    searchParams: Promise<{ embed?: string }>;
 }) {
     const { machineId } = await params;
+    const { embed } = await searchParams;
     // Anonymous kiosk: read only the fields the screen shows. Cost price,
     // owner and lock settings never reach the browser.
     const supabase = createAdminClient();
@@ -27,6 +32,16 @@ export default async function KioskPage({
         .eq("machine_id", machineId)
         .gt("stock_count", 0)
         .order("item_name");
+
+    if (machineId === DEMO_MACHINE_ID) {
+        return (
+            <DemoShell
+                machine={machine as Machine}
+                inventory={(inventory ?? []) as Inventory[]}
+                embedded={embed === "1"}
+            />
+        );
+    }
 
     return (
         <KioskClient
