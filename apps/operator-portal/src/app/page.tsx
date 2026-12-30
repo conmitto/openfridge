@@ -179,7 +179,10 @@ export default function LandingPage() {
             </div>
             <div className="of-card of-card-quiet">
               <Boxes className="of-icon" />
-              <h3>Already on Dock Optimizer?</h3>
+              <h3>
+                Already on{" "}
+                <a href="https://conmitto.io/dock-optimizer" className="of-inline-link" data-track="do_card_link">Dock Optimizer</a>?
+              </h3>
               <p>
                 If your organisation runs inventory in Dock Optimizer, a fridge is one more location. Items,
                 prices and staff come from the account you already have.
