@@ -4,6 +4,8 @@
 //
 //   STAFF_KEY=do_live_… KIOSK_KEY=do_live_… npm run link-keys -- operator@example.test "Level 3 pantry"
 //
+// Naming a kiosk that already exists replaces its key instead, as the Kiosks page does.
+//
 import { PrismaClient } from "@prisma/client";
 import { dockCall, type Catalog } from "../src/lib/dock";
 import { encryptSecret } from "../src/lib/secrets";
@@ -29,6 +31,15 @@ async function main() {
     if (kioskKey) {
         const r = await dockCall<Catalog>(kioskKey, "GET", "/api/v1/kiosk/catalog");
         if (r.status !== 200 || !r.data) throw new Error(`Kiosk key: ${r.error}`);
+        // A kiosk of that name already here gets the new key (same fridge only), and stays paired.
+        const existing = await db.kiosk.findFirst({ where: { orgId, name: kioskName, active: true } });
+        if (existing) {
+            if (existing.doStorageLocationId !== r.data.storageLocationId) throw new Error(`That key is for ${r.data.storageLocationName}, not ${existing.doLocationName}`);
+            await db.kiosk.update({ where: { id: existing.id }, data: { doKeyCipher: encryptSecret(kioskKey) } });
+            console.log(`Kiosk "${existing.name}" has a new key.`);
+            await db.$disconnect();
+            return;
+        }
         const k = await db.kiosk.create({
             data: { orgId, name: kioskName, doKeyCipher: encryptSecret(kioskKey), doStorageLocationId: r.data.storageLocationId, doLocationName: r.data.storageLocationName },
         });

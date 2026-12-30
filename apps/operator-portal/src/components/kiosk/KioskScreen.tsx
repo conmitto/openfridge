@@ -44,7 +44,7 @@ const RECEIPT_MS = 8_000;
 const OFFLINE_RETRY_MS = 30_000;
 
 export default function KioskScreen({
-    kioskName, locationName, currency, passesEnabled, cardKey, cameraEnabled, items, catalogError,
+    kioskName, locationName, currency, passesEnabled, cardKey, cameraEnabled, items, catalogError, keyRefused = false,
 }: {
     kioskName: string;
     locationName: string;
@@ -55,6 +55,7 @@ export default function KioskScreen({
     cameraEnabled: boolean;
     items: Item[];
     catalogError: string | null;
+    keyRefused?: boolean;
 }) {
     const router = useRouter();
     const [step, setStep] = useState<Step>({ kind: "idle" });
@@ -289,10 +290,10 @@ export default function KioskScreen({
                         <p role="status" style={{ fontSize: 28, fontWeight: 700, color: "var(--accent-emerald)", margin: 0 }}>Hello!</p>
                     )}
                     <h1 style={{ fontSize: 44, fontWeight: 800, margin: 0 }}>
-                        {step.kind === "checking" ? "One moment…" : catalogError ? "This fridge is offline" : passesEnabled ? "Tap your staff pass" : "Take what you like"}
+                        {step.kind === "checking" ? "One moment…" : keyRefused ? "This fridge is closed" : catalogError ? "This fridge is offline" : passesEnabled ? "Tap your staff pass" : "Take what you like"}
                     </h1>
                     <p style={{ fontSize: 20, color: "var(--text-secondary)", margin: 0 }}>
-                        {catalogError ? "It will come back by itself. Please try again in a minute." : passesEnabled ? "Hold it against the reader, then choose what you take." : "Choose your items, then pay by card."}
+                        {keyRefused ? "Please tell the facility manager: it needs a new Dock Optimizer key." : catalogError ? "It will come back by itself. Please try again in a minute." : passesEnabled ? "Hold it against the reader, then choose what you take." : "Choose your items, then pay by card."}
                     </p>
                     {cardKey && step.kind === "idle" && !catalogError && (
                         <button className={passesEnabled ? "btn-secondary" : "btn-primary"} onClick={startCard} style={{ minHeight: 64, fontSize: 20, padding: "0 40px", marginTop: 16 }}>

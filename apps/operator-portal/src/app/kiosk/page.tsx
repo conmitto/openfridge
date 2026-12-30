@@ -24,6 +24,7 @@ export default async function KioskPage() {
             cameraEnabled={kiosk.org.cameraEnabled}
             items={items}
             catalogError={res.data ? null : res.error}
+            keyRefused={res.status === 401}
         />
     );
 }

@@ -37,6 +37,23 @@ export async function addKiosk(form: FormData) {
     redirect("/kiosks");
 }
 
+export async function replaceKey(form: FormData) {
+    const kiosk = await ownKiosk(form);
+    const key = String(form.get("kioskKey") ?? "").trim();
+    const back = (why: string) => redirect(`/kiosks?keyError=${encodeURIComponent(why)}&kiosk=${kiosk.id}`);
+    if (!/^do_(live|test)_[A-Za-z0-9_-]{16,}$/.test(key)) back("Paste the new Dock Optimizer kiosk key.");
+    const r = await dockCall<Catalog>(key, "GET", "/api/v1/kiosk/catalog");
+    if (r.status !== 200 || !r.data) return back(r.status === 401 ? "Dock Optimizer didn't accept that key." : (r.error ?? "That key can't read a kiosk catalog."));
+    // A key for another location would quietly move this fridge's stock somewhere else.
+    if (r.data.storageLocationId !== kiosk.doStorageLocationId) {
+        return back(`That key is for ${r.data.storageLocationName}, not ${kiosk.doLocationName}. Make one for ${kiosk.doLocationName}, or add a new kiosk.`);
+    }
+    // The screen stays paired: it picks up the new key on its next load.
+    await db.kiosk.update({ where: { id: kiosk.id }, data: { doKeyCipher: encryptSecret(key), doLocationName: r.data.storageLocationName } });
+    revalidatePath("/kiosks");
+    redirect("/kiosks");
+}
+
 export type PairingState = { code: string | null; kioskId: string | null };
 
 export async function makePairingCode(_prev: PairingState, form: FormData): Promise<PairingState> {

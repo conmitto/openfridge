@@ -1,12 +1,17 @@
 import { db } from "@/lib/db";
+import { dockCall, type Catalog } from "@/lib/dock";
+import { kioskKey } from "@/lib/kioskAuth";
 import { requireOrg } from "@/lib/operator";
-import { addKiosk, removeKiosk, unpair } from "./actions";
+import { addKiosk, removeKiosk, replaceKey, unpair } from "./actions";
 import PairButton from "./PairButton";
 
-export default async function KiosksPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function KiosksPage({ searchParams }: { searchParams: Promise<{ error?: string; keyError?: string; kiosk?: string }> }) {
     const op = await requireOrg();
-    const { error } = await searchParams;
+    const { error, keyError, kiosk: keyErrorFor } = await searchParams;
     const kiosks = await db.kiosk.findMany({ where: { orgId: op.org.id, active: true }, orderBy: { createdAt: "asc" } });
+    // Ask Dock Optimizer whether each key still works, so a revoked one shows here and not only at the fridge.
+    const refused = new Set((await Promise.all(kiosks.map(async (k) =>
+        (await dockCall<Catalog>(kioskKey(k), "GET", "/api/v1/kiosk/catalog")).status === 401 ? k.id : null))).filter(Boolean));
 
     return (
         <section style={{ maxWidth: 860, display: "grid", gap: 16 }}>
@@ -38,6 +43,21 @@ export default async function KiosksPage({ searchParams }: { searchParams: Promi
                             </form>
                         </div>
                     </div>
+                    {refused.has(k.id) && (
+                        <p role="alert" style={{ color: "var(--accent-rose)", margin: 0 }}>
+                            Dock Optimizer no longer accepts this kiosk&apos;s key, so the fridge is closed. Make a new kiosk key for {k.doLocationName} in
+                            Dock Optimizer (Inventory, Settings, Kiosks) and paste it below. The screen stays paired.
+                        </p>
+                    )}
+                    <details open={refused.has(k.id) || keyErrorFor === k.id}>
+                        <summary style={{ cursor: "pointer", color: "var(--text-secondary)" }}>Replace this kiosk&apos;s key</summary>
+                        <form action={replaceKey} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+                            <input type="hidden" name="kioskId" value={k.id} />
+                            <input aria-label="New Dock Optimizer kiosk key" name="kioskKey" type="password" required autoComplete="off" placeholder="do_live_…" className="input-dark" style={{ minHeight: 40, flex: 1, minWidth: 240 }} />
+                            <button className="btn-primary" style={{ minHeight: 40 }}>Save key</button>
+                        </form>
+                        {keyError && keyErrorFor === k.id && <p role="alert" style={{ color: "var(--accent-rose)", margin: "8px 0 0" }}>{keyError}</p>}
+                    </details>
                     <PairButton kioskId={k.id} />
                 </div>
             ))}

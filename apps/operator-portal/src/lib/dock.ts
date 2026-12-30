@@ -27,6 +27,9 @@ export function simulatedLatencyMs(env: Record<string, string | undefined> = pro
     return Number.isFinite(ms) && ms > 0 ? Math.min(ms, 5000) : 0;
 }
 
+/** Dock Optimizer answered 401: the key was revoked or mistyped. It will not come back by itself. */
+export const KEY_REFUSED = "Dock Optimizer no longer accepts this key. It may have been revoked.";
+
 export async function dockCall<T>(
     key: string,
     method: "GET" | "POST" | "PUT" | "DELETE",
@@ -61,7 +64,9 @@ export async function dockCall<T>(
     const text = await res.text();
     let json: unknown = null;
     try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
-    const error = res.ok ? null : ((json as { error?: string } | null)?.error ?? `Inventory system answered ${res.status}`);
+    const error = res.ok ? null
+        : res.status === 401 ? KEY_REFUSED
+        : ((json as { error?: string } | null)?.error ?? `Inventory system answered ${res.status}`);
     return {
         status: res.status,
         data: res.ok ? (json as T) : null,
