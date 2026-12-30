@@ -45,6 +45,9 @@ export async function updateSession(request: NextRequest) {
         path === "/robots.txt" ||
         path === "/sitemap.xml" ||
         path === "/llms.txt" ||
+        // The link-preview card that Slack, LinkedIn and iMessage fetch.
+        path.startsWith("/opengraph-image") ||
+        path.startsWith("/twitter-image") ||
         path.startsWith("/.well-known/");
 
     // If not logged in and trying to access protected route → login
