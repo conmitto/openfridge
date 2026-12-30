@@ -21,18 +21,21 @@ interface CartItem {
     quantity: number;
 }
 
-type CheckoutStep = "idle" | "browse" | "payment" | "contact" | "receipt";
+export type CheckoutStep = "idle" | "browse" | "payment" | "contact" | "receipt";
 
 // ─── Component ─────────────────────────────────────────
 export default function KioskClient({
     machine,
     inventory,
+    onStepChange,
 }: {
     machine: Machine;
     inventory: Inventory[];
+    onStepChange?: (step: CheckoutStep) => void;
 }) {
     const [cart, setCart] = useState<CartItem[]>([]);
     const [step, setStep] = useState<CheckoutStep>("idle");
+    useEffect(() => { onStepChange?.(step); }, [step, onStepChange]);
     const [loaded, setLoaded] = useState(false);
     const [clientSecret, setClientSecret] = useState<string | null>(null);
     const [paymentIntentId, setPaymentIntentId] = useState<string | null>(null);
