@@ -39,16 +39,16 @@ DO's data another way.
 Name and work email. The email carries a sign-in link, and clicking it confirms the address and signs
 the operator in. "Continue with Google" stays where it is configured.
 
-**Pushback: no password.** The brief asks for name, email and password. I recommend keeping the
-emailed link:
-- The branch already signs operators in this way, so there is no password store, reset flow or
-  password rules to build and secure.
-- When operators move off `main`'s Supabase accounts, no password hashes have to leave Supabase.
-  They sign in by link.
-- In the walk, sign-in was one input and one email.
+**Decided 2026-12-30: no password for now.** Akash would take a password if it made sign-in
+safer, but not at the cost of getting operators to the value quickly. It doesn't make it safer:
+- An emailed link proves the operator controls the inbox on every sign-in. A password adds no proof
+  beyond that, because a password reset goes to the same inbox.
+- A password brings risks the link doesn't have: reused passwords, credential stuffing, and a hash
+  store for Open Fridge to protect.
+- It also adds a field, password rules, and a reset flow on the first screen.
 
-If Akash still wants a password, it is an added credentials provider plus a reset email. It doesn't
-change any other step.
+What does add safety is a second factor or SSO, and Google sign-in is already there. If a password
+is wanted later, it is an added credentials provider plus a reset email, and no other step changes.
 
 **www.** The sign-in link is built from `AUTH_URL`. In production that is
 `https://www.open-fridge.com`, and the apex domain redirects to www before any auth page, so the link,
