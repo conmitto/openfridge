@@ -175,3 +175,12 @@
 .of-addon-name a:hover { color: var(--of-blue); text-decoration-color: currentColor; }
 .of-inline-link { color: inherit; text-decoration: underline; text-decoration-color: var(--of-line); text-underline-offset: 3px; }
 .of-inline-link:hover { color: var(--of-blue); text-decoration-color: currentColor; }
+
+/* /privacy and /terms */
+.of-legal { max-width: 760px; }
+.of-legal h1 { font-size: clamp(30px, 4vw, 40px); font-weight: 800; margin-bottom: 20px; }
+.of-legal h2 { font-size: 22px; margin: 32px 0 10px; }
+.of-legal p, .of-legal li { color: var(--of-body); line-height: 1.65; margin-bottom: 12px; }
+.of-legal ul { padding-left: 20px; list-style: disc; }
+.of-legal a, .of-footer a { text-decoration: underline; text-underline-offset: 2px; }
+.of-faq .of-card h3 { font-size: 17px; }

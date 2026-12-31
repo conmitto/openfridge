@@ -4,6 +4,9 @@ import "./home.css";
 import HeroStory from "@/components/HeroStory";
 import LiveDemo from "@/components/LiveDemo";
 import { CONTACT_HREF, DEMO_KIOSK_PATH } from "@/lib/demo";
+import { FAQ } from "@/lib/faq";
+import { homeJsonLd } from "@/lib/jsonld";
+import { SiteFooter } from "@/components/LegalPage";
 import {
   ArrowRight,
   BadgeCheck,
@@ -46,6 +49,11 @@ const DEMO_KIOSK = DEMO_KIOSK_PATH;
 export default function LandingPage() {
   return (
     <div className="of-page">
+      <script
+        type="application/ld+json"
+        // Static data built from constants in this repo, never from user input.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd()).replace(/</g, "\\u003c") }}
+      />
       <header className="of-nav">
         <div className="of-wrap of-nav-row">
           <Link href="/" className="of-brand" aria-label="Open Fridge home">
@@ -56,6 +64,7 @@ export default function LandingPage() {
           <nav className="of-nav-links" aria-label="Main">
             <a href="#how" className="of-hide-sm">How it works</a>
             <a href="#pricing" className="of-hide-sm">Pricing</a>
+            <a href="#faq" className="of-hide-sm">FAQ</a>
             <Link href="/login">Sign in</Link>
             <Link href="/signup" className="of-btn of-btn-sm" data-track="nav_signup">Get started</Link>
           </nav>
@@ -259,6 +268,20 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <section className="of-section of-alt" id="faq" aria-labelledby="faq-h">
+          <div className="of-wrap">
+            <h2 id="faq-h">Questions people ask</h2>
+            <div className="of-grid-2 of-faq">
+              {FAQ.map(({ q, a }) => (
+                <article className="of-card" key={q}>
+                  <h3>{q}</h3>
+                  <p>{a}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className="of-section of-final">
           <div className="of-wrap of-final-inner">
             <BadgeCheck className="of-icon" />
@@ -272,14 +295,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="of-footer">
-        <div className="of-wrap of-footer-row">
-          <p>
-            Open Fridge is built by <a href="https://conmitto.io">Conmitto Inc.</a>, the company behind{" "}
-            <a href="https://dockoptimizer.com">Dock Optimizer</a>.
-          </p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
