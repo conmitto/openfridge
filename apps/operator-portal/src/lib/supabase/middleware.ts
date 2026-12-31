@@ -34,6 +34,9 @@ export async function updateSession(request: NextRequest) {
     // Public routes that don't need auth
     const isPublic =
         path === "/" ||
+        // The public privacy and terms pages.
+        path === "/privacy" ||
+        path === "/terms" ||
         path.startsWith("/login") ||
         path.startsWith("/signup") ||
         path.startsWith("/kiosk") ||

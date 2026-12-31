@@ -20,8 +20,10 @@ Stock counts, reorder points and statements run on a basic Dock Optimizer invent
 
 - USB pass reader
 - Smart lock (coming)
-- Camera greeting (optional, off for workplace setups)
+- Camera greeting (optional; workplace setups usually leave it off). The iPad checks on the device whether someone has walked up; the picture is not sent or saved.
 
 ## Pages
 
-- [Home](https://www.open-fridge.com/): what Open Fridge is, the live demo, pricing
+- [Home](https://www.open-fridge.com/): what Open Fridge is, the live demo, pricing, and common questions
+- [Privacy](https://www.open-fridge.com/privacy): what Open Fridge records at a fridge and on the site
+- [Terms](https://www.open-fridge.com/terms): Open Fridge is covered by Conmitto's Terms of Use and Privacy Policy
