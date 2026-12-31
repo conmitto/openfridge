@@ -86,8 +86,8 @@ reason it failed on www.
 ┌ How do people get items? ──────────────────────────────┐
 │ [■] Pay by card        5% of card sales, plus Stripe's │
 │                        fee                             │
-│ [■] Staff pass         $1 per user, or $0.25 per tap   │
-│                        session                         │
+│ [■] Staff pass         $1 per user a month, or $0.25   │
+│                        per tap session                 │
 │ [ ] Free, we just track what's taken   (nonprofits)    │
 │                                          [Continue]    │
 └────────────────────────────────────────────────────────┘
@@ -98,8 +98,7 @@ reason it failed on www.
 - **"Free" can combine with pass** (guests or staff tap a card and take, with nothing billed) or stand
   alone (anyone takes and taps Done).
 - **Prices** are the same for everyone, with no nonprofit discount anywhere.
-- **Question for Akash:** is "$1 per user" per month? I've written the prices exactly as given and
-  won't add a period until told.
+- **Per user is per month** (decided 2026-12-30).
 - **What this sets:** the kiosk modules that exist today (`passesEnabled`, `cardEnabled`), plus a new
   `freeEnabled`. Camera and lock stay on Setup as extras and aren't asked here.
 
