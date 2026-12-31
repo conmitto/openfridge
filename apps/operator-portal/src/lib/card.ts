@@ -41,7 +41,8 @@ export async function startCard(kiosk: KioskForCard, rawLines: unknown): Promise
     for (const paid of await endOpenSessions(kiosk.id)) await confirmCard(kiosk, paid);
     const s = await db.tapSession.create({
         data: {
-            kioskId: kiosk.id, status: "open", mode: "card", takeLines: JSON.stringify(lines), total: priced.total,
+            // The charged prices go with the basket, so the take records what the card paid.
+            kioskId: kiosk.id, status: "open", mode: "card", takeLines: JSON.stringify(priced.lines), total: priced.total,
             idempotencyKey: `of-${randomToken(18)}`, expiresAt: new Date(Date.now() + CARD_SESSION_MINUTES * 60_000),
         },
     });
@@ -89,8 +90,11 @@ export async function confirmCard(kiosk: KioskForCard, sessionId: string): Promi
 
     // Money has been taken from here on, so the take is recorded whatever the session's state
     // (a pass tapped mid-payment cancels open sessions, but not this one's charge).
+    // Each line carries the unit price the card was charged, so Dock Optimizer can record that
+    // rather than a list price that changed since the basket was priced.
+    const charged = JSON.parse(s.takeLines) as { sku: string; quantity: number; unitPrice?: number }[];
     const res = await dockCall<TakeResult>(decryptSecret(kiosk.doKeyCipher), "POST", "/api/v1/kiosk/takes",
-        { consumerId: 0, lines: JSON.parse(s.takeLines), payment: { reference: pi.id, provider: "stripe" }, identifiedBy: "none" },
+        { consumerId: 0, lines: charged, payment: { reference: pi.id, provider: "stripe" }, identifiedBy: "none" },
         { "Idempotency-Key": s.idempotencyKey });
 
     if ((res.status === 200 || res.status === 201) && res.data) {
@@ -102,7 +106,7 @@ export async function confirmCard(kiosk: KioskForCard, sessionId: string): Promi
             console.warn(`[card] ${pi.id}: charged ${pi.amount} ${pi.currency}, Dock Optimizer recorded ${res.data.total}`);
         }
         const lock = firstTime && kiosk.org.lockEnabled ? await openLock(kiosk) : null;
-        return { kind: "taken", result: res.data, lock };
+        return { kind: "taken", result: asCharged(res.data, charged), lock };
     }
     if (isStillSaving(res)) return { kind: "error", status: 503, message: "Still saving. Tap to try again.", retry: true };
 
@@ -113,4 +117,19 @@ export async function confirmCard(kiosk: KioskForCard, sessionId: string): Promi
         return { kind: "error", status: 409, message: `${res.error ?? "That couldn't be recorded."} Your card has been refunded.` };
     }
     return { kind: "error", status: 502, message: "That couldn't be recorded, and the refund didn't go through. Ask the facility manager." };
+}
+
+/**
+ * The receipt shows what the card paid. Until Dock Optimizer records the charged prices it may have
+ * priced the take at a newer list price; the customer's receipt still has to match their card.
+ */
+export function asCharged(result: TakeResult, charged: { sku: string; quantity: number; unitPrice?: number }[]): TakeResult {
+    if (charged.some((c) => c.unitPrice === undefined)) return result; // a basket from before prices were kept
+    const lines = charged.map((c) => {
+        const recorded = result.lines.find((l) => l.sku === c.sku);
+        const amount = Math.round(c.unitPrice! * c.quantity * 10_000) / 10_000;
+        return { sku: c.sku, name: recorded?.name ?? c.sku, quantity: c.quantity, unitPrice: c.unitPrice!, amount };
+    });
+    const total = Math.round(lines.reduce((t, l) => t + l.amount, 0) * 10_000) / 10_000;
+    return { ...result, lines, total, unpricedUnits: 0 };
 }

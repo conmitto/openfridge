@@ -164,6 +164,15 @@ export interface Statement {
         units: number;
         amount: number;
         unpricedUnits: number;
-        lines: { atLocal: string; sku: string; name: string; quantity: number; unitPrice: number | null; amount: number | null; kind: string }[];
+        lines: StatementLine[];
     }[];
+    /** Paid at a kiosk, and put on account. Absent from older versions. */
+    paidAmount?: number;
+    accountAmount?: number;
+}
+
+export interface StatementLine {
+    atLocal: string; sku: string; name: string; quantity: number; unitPrice: number | null; amount: number | null; kind: string;
+    /** Which take the line belongs to, whether it was paid or put on account, and the payment's id at the processor. */
+    takeId?: number | null; settlement?: string | null; paymentReference?: string | null;
 }

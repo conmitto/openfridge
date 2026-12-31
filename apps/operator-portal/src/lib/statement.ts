@@ -1,5 +1,5 @@
 import "server-only";
-import { dockCall, type Statement } from "./dock";
+import { dockCall, type Statement, type StatementLine } from "./dock";
 
 export function monthOrCurrent(raw: string | undefined): string {
     if (raw && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw)) return raw;
@@ -18,11 +18,58 @@ const cell = (v: unknown) => {
     return `"${(/^[=+\-@]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`;
 };
 
-export function statementCsv(s: Statement, currency: string): string {
-    const out = [["Staff ID", "Name", "Cost centre", "When (local)", "SKU", "Item", "Quantity", `Unit price (${currency})`, `Amount (${currency})`, "Kind"].map(cell).join(",")];
+/** A fridge's kiosk, for naming card sales by the fridge rather than by Dock Optimizer's "paid at" person. */
+export type FridgeName = { doStorageLocationId: number; name: string };
+
+const isPaid = (l: StatementLine) => l.settlement === "paid";
+
+/**
+ * Card sales are recorded in Dock Optimizer against one "paid at" person per location (staff ID
+ * PAID-{location}). Here they are named by the fridge whose kiosk sells from that location.
+ */
+export function fridgeOf(consumer: { externalStaffId: string; name: string }, fridges: FridgeName[]): string {
+    const m = /^(?:PAID|CARD)-(\d+)$/.exec(consumer.externalStaffId);
+    const kiosk = m ? fridges.find((f) => f.doStorageLocationId === Number(m[1])) : undefined;
+    return kiosk?.name ?? consumer.name.replace(/^(Paid at|Card sales,)\s*/i, "");
+}
+
+export type CardSale = { reference: string; takeId: number | null; atLocal: string; fridge: string; units: number; amount: number; refunded: number };
+export type StaffRow = { consumerId: number; externalStaffId: string; name: string; costCentre: string | null; units: number; amount: number };
+
+/** The statement in two parts: what staff put on account, and each card payment with what was refunded. */
+export function splitStatement(s: Statement, fridges: FridgeName[]): { staff: StaffRow[]; card: CardSale[] } {
+    const staff: StaffRow[] = [];
+    const card = new Map<string, CardSale>();
+    for (const c of s.consumers) {
+        const onAccount = c.lines.filter((l) => !isPaid(l));
+        if (onAccount.length) {
+            staff.push({ consumerId: c.consumerId, externalStaffId: c.externalStaffId, name: c.name, costCentre: c.costCentre,
+                units: round(onAccount.reduce((t, l) => t + l.quantity, 0)), amount: round(onAccount.reduce((t, l) => t + (l.amount ?? 0), 0)) });
+        }
+        for (const l of c.lines.filter(isPaid)) {
+            const ref = l.paymentReference ?? `take ${l.takeId ?? "?"}`;
+            const sale = card.get(ref) ?? { reference: ref, takeId: l.takeId ?? null, atLocal: l.atLocal, fridge: fridgeOf(c, fridges), units: 0, amount: 0, refunded: 0 };
+            sale.units = round(sale.units + l.quantity);
+            sale.amount = round(sale.amount + (l.amount ?? 0));
+            if (l.kind !== "take") sale.refunded = round(sale.refunded - (l.amount ?? 0));
+            if (l.atLocal < sale.atLocal) sale.atLocal = l.atLocal;
+            card.set(ref, sale);
+        }
+    }
+    return { staff, card: [...card.values()].sort((a, b) => a.atLocal.localeCompare(b.atLocal) || a.reference.localeCompare(b.reference)) };
+}
+
+const round = (n: number) => Math.round(n * 10_000) / 10_000;
+
+export function statementCsv(s: Statement, currency: string, fridges: FridgeName[] = []): string {
+    const out = [["Staff ID", "Name", "Cost centre", "Paid by", "Fridge", "Payment reference", "Take", "When (local)", "SKU", "Item", "Quantity",
+        `Unit price (${currency})`, `Amount (${currency})`, "Kind"].map(cell).join(",")];
     for (const c of s.consumers) {
         for (const l of c.lines) {
-            out.push([c.externalStaffId, c.name, c.costCentre, l.atLocal.replace("T", " ").slice(0, 19), l.sku, l.name, l.quantity, l.unitPrice, l.amount, l.kind].map(cell).join(","));
+            const paid = isPaid(l);
+            out.push([paid ? "" : c.externalStaffId, paid ? "Card sale" : c.name, paid ? "" : c.costCentre, paid ? "Card" : "On account",
+                paid ? fridgeOf(c, fridges) : "", paid ? l.paymentReference : "", l.takeId ?? "",
+                l.atLocal.replace("T", " ").slice(0, 19), l.sku, l.name, l.quantity, l.unitPrice, l.amount, l.kind].map(cell).join(","));
         }
     }
     return out.join("\r\n") + "\r\n";

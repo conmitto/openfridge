@@ -106,7 +106,7 @@ describe("card payment", () => {
         expect(await card.confirmCard(kiosk, id)).toMatchObject({ kind: "taken" });
         const [, method, path, body, headers] = dock.mock.calls[1];
         expect([method, path]).toEqual(["POST", "/api/v1/kiosk/takes"]);
-        expect(body).toEqual({ consumerId: 0, lines: [{ sku: "COKE", quantity: 2 }], payment: { reference: "pi_1", provider: "stripe" }, identifiedBy: "none" });
+        expect(body).toEqual({ consumerId: 0, lines: [{ sku: "COKE", quantity: 2, unitPrice: 1.5 }], payment: { reference: "pi_1", provider: "stripe" }, identifiedBy: "none" });
         expect(headers["Idempotency-Key"]).toBe(sessions[0].idempotencyKey);
     });
     it("a second confirm replays the same key instead of recording again", async () => {
@@ -176,5 +176,17 @@ describe("card payment", () => {
         await tap.cancelTap("k1", start.sessionId);
         expect(intents.get("pi_1")!.status).toBe("canceled");
         expect(sessions[0].status).toBe("cancelled");
+    });
+});
+
+describe("the receipt matches the card", () => {
+    it("shows the charged prices even when Dock Optimizer recorded a newer list price", async () => {
+        const { asCharged } = await import("@/lib/card");
+        const recorded = { takeId: 9, idempotencyKey: "k", consumerId: 1, storageLocationId: 3, createdUtc: "", total: 2.2, unpricedUnits: 0,
+            lines: [{ sku: "COKE", name: "Coke", quantity: 2, unitPrice: 1.1, amount: 2.2 }] };
+        const out = asCharged(recorded, [{ sku: "COKE", quantity: 2, unitPrice: 1.5 }]);
+        expect(out.total).toBe(3);
+        expect(out.lines).toEqual([{ sku: "COKE", name: "Coke", quantity: 2, unitPrice: 1.5, amount: 3 }]);
+        expect(asCharged(recorded, [{ sku: "COKE", quantity: 2 }])).toBe(recorded); // an older basket without prices
     });
 });

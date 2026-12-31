@@ -149,7 +149,7 @@ describe("card amounts", () => {
     it("prices a basket from the catalog and refuses what a card can't pay for", async () => {
         const { priceBasket } = await import("@/lib/money");
         const items = [{ sku: "A", name: "Coke", unitPrice: 1.5, available: 2 }, { sku: "B", name: "Apple", unitPrice: null, available: 9 }];
-        expect(priceBasket(items, [{ sku: "A", quantity: 2 }])).toEqual({ total: 3 });
+        expect(priceBasket(items, [{ sku: "A", quantity: 2 }])).toEqual({ total: 3, lines: [{ sku: "A", quantity: 2, unitPrice: 1.5 }] });
         expect(priceBasket(items, [{ sku: "A", quantity: 3 }])).toBe("Only 2 Coke left.");
         expect(priceBasket(items, [{ sku: "B", quantity: 1 }])).toBe("Apple has no price, so it can't be bought by card.");
         expect(priceBasket(items, [{ sku: "Z", quantity: 1 }])).toMatch(/no longer here/);
@@ -166,5 +166,39 @@ describe("kiosk basket", async () => {
     it("names items instead of SKUs in a refusal", () => {
         expect(namesFor("FC-YAKULT isn't stocked here.", shelf)).toBe("Yakult isn't stocked here.");
         expect(namesFor("FC-KOPI isn't stocked here.", shelf)).toBe("FC-KOPI isn't stocked here.");
+    });
+});
+
+describe("statement with card sales", async () => {
+    const { splitStatement, statementCsv } = await import("@/lib/statement");
+    const line = (over: object) => ({ atLocal: "2026-12-30T16:22:46", sku: "COLA", name: "Cola", quantity: 1, unitPrice: 2.5, amount: 2.5, kind: "take", ...over });
+    const s = {
+        month: "2026-12", timeZone: "America/Los_Angeles", fromUtc: "", toUtc: "", units: 3, amount: 5, unpricedUnits: 0, currency: "USD",
+        consumers: [
+            { consumerId: 1, externalStaffId: "S1", name: "Mei", costCentre: "Kitchen", units: 1, amount: 2.5, unpricedUnits: 0, lines: [line({ takeId: 1, settlement: "account" })] },
+            { consumerId: 18, externalStaffId: "PAID-31", name: "Paid at Lobby fridge", costCentre: "PAID", units: 1, amount: 2.5, unpricedUnits: 0, lines: [
+                line({ takeId: 159, settlement: "paid", paymentReference: "pi_A" }),
+                line({ takeId: 160, settlement: "paid", paymentReference: "pi_B", sku: "CHIPS", amount: 2, unitPrice: 2 }),
+                line({ takeId: 160, settlement: "paid", paymentReference: "pi_B", sku: "CHIPS", amount: -2, unitPrice: 2, quantity: -1, kind: "undo", atLocal: "2026-12-30T16:23:30" }),
+            ] },
+        ],
+    };
+    const fridges = [{ doStorageLocationId: 31, name: "Harbour Tower lobby" }];
+    it("lists staff on account apart from card payments, each named by fridge with its Stripe id", () => {
+        const { staff, card } = splitStatement(s, fridges);
+        expect(staff.map((p) => p.externalStaffId)).toEqual(["S1"]);
+        expect(card).toEqual([
+            { reference: "pi_A", takeId: 159, atLocal: "2026-12-30T16:22:46", fridge: "Harbour Tower lobby", units: 1, amount: 2.5, refunded: 0 },
+            { reference: "pi_B", takeId: 160, atLocal: "2026-12-30T16:22:46", fridge: "Harbour Tower lobby", units: 0, amount: 0, refunded: 2 },
+        ]);
+    });
+    it("falls back to Dock Optimizer's location name when no kiosk here sells from it", () => {
+        expect(splitStatement(s, []).card[0].fridge).toBe("Lobby fridge");
+    });
+    it("writes card rows with the fridge, the payment and the take", () => {
+        const rows = statementCsv(s, "USD", fridges).split("\r\n");
+        expect(rows[0]).toContain(`"Paid by","Fridge","Payment reference","Take"`);
+        expect(rows[1]).toContain(`"S1","Mei","Kitchen","On account","","",1,`);
+        expect(rows[2]).toContain(`"","Card sale","","Card","Harbour Tower lobby","pi_A",159,`);
     });
 });

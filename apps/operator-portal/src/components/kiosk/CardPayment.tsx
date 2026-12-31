@@ -72,7 +72,9 @@ function PayForm({ total, currency, onPaid, onCancel, touch }: Parameters<typeof
         <form onSubmit={pay} className="glass-card" style={{ width: "100%", maxWidth: 560, padding: 32, display: "grid", gap: 20 }} onChange={touch}>
             <h1 style={{ fontSize: 30, fontWeight: 700, margin: 0 }}>Pay {formatMoney(total, currency)}</h1>
             {!ready && <p role="status" style={{ color: "var(--text-secondary)", margin: 0, fontSize: 18 }}>Loading the card form…</p>}
-            <PaymentElement options={{ layout: "tabs" }} onReady={() => setReady(true)}
+            <PaymentElement
+                // A shared screen: no Link sign-up asking for an email and phone, and no saved details.
+                options={{ layout: "tabs", wallets: { link: "never" } }} onReady={() => setReady(true)}
                 onLoadError={() => setError("The card form didn't load. Go back and try again.")} />
             {error && <p role="alert" style={{ color: "var(--accent-rose)", margin: 0, fontSize: 18 }}>{error}</p>}
             <div style={{ display: "flex", gap: 12 }}>
