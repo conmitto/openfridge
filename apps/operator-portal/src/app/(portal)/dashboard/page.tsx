@@ -55,6 +55,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     const nonprofit = kindOf(op.org.kind) === "nonprofit";
 
     const kioskCount = await db.kiosk.count({ where: { orgId: op.org.id, active: true } });
+    const doBase = (process.env.DOCK_OPTIMIZER_BASE_URL ?? "").replace(/\/+$/, "");
     const cardHelp = stripeConfigured()
         ? "Anyone can pay at the screen. Sales are recorded in Dock Optimizer with the card payment's reference."
         : "Anyone can pay at the screen. Card payments aren't connected on this server yet, so the kiosk won't offer them.";
@@ -70,10 +71,20 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
                     <Link href="/setup" className="btn-primary" style={{ minHeight: 40, padding: "8px 16px", textDecoration: "none" }}>Continue setup</Link>
                 </div>
             )}
-            <p style={{ color: "var(--text-secondary)", margin: 0 }}>
-                Items, prices, stock and reports live in Dock Optimizer (Inventory). In Dock Optimizer, Inventory, Settings, Kiosks,
-                make one kiosk key per fridge and one staff-list key, then paste them here and on the Kiosks page.
-            </p>
+            {doBase && (
+                <div className="glass-card" style={{ padding: 16, display: "grid", gap: 8 }} data-testid="runs-on-do">
+                    <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                        <span style={{ flex: 1 }}>Your inventory runs on Dock Optimizer: items, {nonprofit ? "values" : "prices"}, stock and reports.</span>
+                        <a className="btn-secondary" href={`${doBase}/Inventory`} target="_blank" rel="noreferrer" style={{ minHeight: 40, padding: "8px 16px", textDecoration: "none" }}>Open in Dock Optimizer</a>
+                    </div>
+                    {kioskCount > 1 && (
+                        <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 14 }}>
+                            Moving stock between your fridges, or from a store room? Transfers between locations are part of Inventory Manager in
+                            Dock Optimizer. Your kiosks work the same with it or without it.
+                        </p>
+                    )}
+                </div>
+            )}
             {saved && <p role="status" style={{ color: "var(--accent-emerald)", margin: 0 }}>Saved.</p>}
             <form action={saveSettings} className="glass-card" style={{ padding: 24, display: "grid", gap: 12 }}>
                 <label htmlFor="currency" style={{ fontWeight: 600 }}>Currency on the kiosk</label>
@@ -86,7 +97,11 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
                 <label htmlFor="staffKey" style={{ fontWeight: 600 }}>
                     Staff-list key {op.org.staffKeyCipher ? "(saved; paste a new one to replace it)" : "(not set)"}
                 </label>
-                <input id="staffKey" name="staffKey" type="password" autoComplete="off" placeholder="do_live_…" className="input-dark" style={{ minHeight: 44 }} />
+                <input id="staffKey" name="staffKey" type="password" autoComplete="off" placeholder="do_live_…" className="input-dark" style={{ minHeight: 44 }} aria-describedby="staffKeyHelp" />
+                <p id="staffKeyHelp" style={{ color: "var(--text-secondary)", margin: 0, fontSize: 14 }}>
+                    Make it in Dock Optimizer, Inventory, Kiosks. It reads the monthly statement, and links passes and records free takes.
+                    Dock Optimizer has no pairing code for this key yet, so it is pasted once here.
+                </p>
                 {keyError && <p role="alert" style={{ color: "var(--accent-rose)", margin: 0 }}>{keyError}</p>}
                 <button className="btn-primary" style={{ minHeight: 44 }}>Save</button>
             </form>

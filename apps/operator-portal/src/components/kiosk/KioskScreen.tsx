@@ -294,7 +294,7 @@ export default function KioskScreen({
                 <Snowflake size={28} aria-hidden />
                 <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 20, fontWeight: 700 }}>{kioskName}</div>
-                    <div style={{ color: "var(--text-secondary)", fontSize: 14 }}>{locationName}</div>
+                    {locationName !== kioskName && <div style={{ color: "var(--text-secondary)", fontSize: 14 }}>{locationName}</div>}
                 </div>
                 {cameraEnabled && <div style={{ width: 160 }}><WebcamFeed ref={webcam} /></div>}
             </header>

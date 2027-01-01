@@ -75,6 +75,33 @@ export async function dockCall<T>(
     };
 }
 
+/** What Dock Optimizer gives back for a kiosk pairing code: the fridge's kiosk key and where it is. */
+export interface PairedKey { key: string; keyPrefix: string; storageLocationId: number; storageLocationName: string; kioskName: string }
+
+/**
+ * Trades a pairing code made in Dock Optimizer for that fridge's kiosk key. The code works once and
+ * for 15 minutes; a wrong, used or expired code all get the same 404, so the answer says nothing
+ * about which codes exist. No key is sent: the code is the credential.
+ */
+export async function tradePairingCode(code: string): Promise<DockResult<PairedKey>> {
+    const base = requireEnv("DOCK_OPTIMIZER_BASE_URL").replace(/\/+$/, "");
+    try {
+        const res = await fetch(base + "/api/v1/kiosk/pair", {
+            method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS),
+            headers: { Accept: "application/json", "Content-Type": "application/json" },
+            body: JSON.stringify({ code }),
+        });
+        const json = (await res.json().catch(() => null)) as PairedKey | { error?: string } | null;
+        if (res.ok && json && "key" in json) return { status: res.status, data: json, error: null, replayed: false };
+        const error = res.status === 404 ? "That code didn't work. Codes last 15 minutes and work once: make a new one in Dock Optimizer."
+            : res.status === 429 ? "Too many tries. Wait a minute and try again."
+            : ((json as { error?: string } | null)?.error ?? `Dock Optimizer answered ${res.status}`);
+        return { status: res.status, data: null, error, replayed: false };
+    } catch {
+        return { status: 0, data: null, error: "Can't reach Dock Optimizer. Try again.", replayed: false };
+    }
+}
+
 // ── Shapes Dock Optimizer returns (see its /api/v1 kiosk and consumers routes)
 
 export interface CatalogItem {

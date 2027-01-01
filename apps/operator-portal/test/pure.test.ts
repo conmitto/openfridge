@@ -243,3 +243,13 @@ describe("free taking", async () => {
         expect(identifiedBy({ enrolAttempts: 0, mode: "pass" })).toBe("badge");
     });
 });
+
+describe("statement month", async () => {
+    const { monthIn } = await import("@/lib/statement");
+    it("is the month where the org is, not in UTC", () => {
+        const newYearUtc = new Date("2027-01-01T05:38:00Z");
+        expect(monthIn("America/Chicago", newYearUtc)).toBe("2026-12");
+        expect(monthIn("Asia/Singapore", newYearUtc)).toBe("2027-01");
+        expect(monthIn("Not/AZone", newYearUtc)).toBe("2027-01");
+    });
+});

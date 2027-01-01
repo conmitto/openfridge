@@ -25,7 +25,7 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
         { key: "how", title: "How people get items", done: o.modesChosenAt !== null, href: "/setup/how", action: o.modesChosenAt ? "Change" : "Start",
             summary: o.modesChosenAt ? ways : "Card, pass, or both" },
         { key: "fridge", title: "First fridge", done: f.kiosks > 0, href: "/kiosks", action: f.kiosks > 0 ? "Add another" : "Start",
-            summary: f.kiosks > 0 ? `${f.kiosks} fridge${f.kiosks === 1 ? "" : "s"}` : "Name it and say where it is" },
+            summary: f.kiosks > 0 ? `${f.kiosks} fridge${f.kiosks === 1 ? "" : "s"}` : "Type a code from Dock Optimizer" },
         { key: "items", title: "What's in it", done: (f.items ?? 0) > 0, href: "/setup/items", action: "Start",
             summary: f.items === null ? "Add a fridge first" : f.items > 0 ? `${f.items} item${f.items === 1 ? "" : "s"}` : "No items yet" },
     ];

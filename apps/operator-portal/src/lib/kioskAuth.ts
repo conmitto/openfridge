@@ -5,6 +5,11 @@ import { decryptSecret, sha256Hex } from "./secrets";
 
 export const KIOSK_COOKIE = "of_kiosk";
 
+/** The paired device's cookie: a year and more, this site only, never readable by the page. */
+export const KIOSK_COOKIE_OPTIONS = {
+    httpOnly: true, sameSite: "strict" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: 400 * 24 * 60 * 60,
+};
+
 /** The paired kiosk behind this request's device cookie, or null. */
 export async function currentKiosk() {
     const token = (await cookies()).get(KIOSK_COOKIE)?.value;

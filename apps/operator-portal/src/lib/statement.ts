@@ -10,6 +10,32 @@ export async function loadStatement(staffKey: string, month: string) {
     return dockCall<Statement>(staffKey, "GET", `/api/v1/consumers/statement?month=${month}`);
 }
 
+/** The month it is now in a time zone, as YYYY-MM. An unknown zone falls back to UTC. */
+export function monthIn(timeZone: string, now: Date = new Date()): string {
+    try {
+        const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" }).formatToParts(now);
+        return `${parts.find((p) => p.type === "year")!.value}-${parts.find((p) => p.type === "month")!.value}`;
+    } catch {
+        return now.toISOString().slice(0, 7);
+    }
+}
+
+/**
+ * The statement for the month asked for, or, with none asked, for the month it is now where the org
+ * is. Dock Optimizer's statement says the org's time zone, so on the last evening or first morning of
+ * a month, when UTC has already moved on, the month is asked for again in that zone.
+ */
+export async function loadStatementFor(staffKey: string, raw: string | null | undefined) {
+    const asked = raw && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : null;
+    let month = asked ?? new Date().toISOString().slice(0, 7);
+    let r = await loadStatement(staffKey, month);
+    if (!asked && r.data?.timeZone) {
+        const local = monthIn(r.data.timeZone);
+        if (local !== month) { month = local; r = await loadStatement(staffKey, month); }
+    }
+    return { month, r };
+}
+
 const cell = (v: unknown) => {
     // A number goes out as a number, so an undo's -1 and -2.00 still add up in a spreadsheet.
     if (typeof v === "number" && Number.isFinite(v)) return String(v);

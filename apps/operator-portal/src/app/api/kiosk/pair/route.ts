@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { KIOSK_COOKIE, sameOrigin } from "@/lib/kioskAuth";
+import { KIOSK_COOKIE, KIOSK_COOKIE_OPTIONS, sameOrigin } from "@/lib/kioskAuth";
 import { redeemPairingCode } from "@/lib/pairing";
 
 // Wrong codes are slowed down per server instance. A code is 8 characters
@@ -22,12 +22,6 @@ export async function POST(req: Request) {
     }
     failures.delete(ip);
     const res = NextResponse.json({ ok: true });
-    res.cookies.set(KIOSK_COOKIE, token, {
-        httpOnly: true,
-        sameSite: "strict",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        maxAge: 400 * 24 * 60 * 60,
-    });
+    res.cookies.set(KIOSK_COOKIE, token, KIOSK_COOKIE_OPTIONS);
     return res;
 }

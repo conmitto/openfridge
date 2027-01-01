@@ -1,12 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { signOut } from "@/auth";
 import { db } from "@/lib/db";
-import { dockCall, type Catalog } from "@/lib/dock";
+import { dockCall, tradePairingCode, type Catalog } from "@/lib/dock";
+import { KIOSK_COOKIE, KIOSK_COOKIE_OPTIONS } from "@/lib/kioskAuth";
 import { requireOrg } from "@/lib/operator";
 import { newPairingCode, PAIRING_MINUTES } from "@/lib/pairing";
-import { encryptSecret, sha256Hex } from "@/lib/secrets";
+import { encryptSecret, randomToken, sha256Hex } from "@/lib/secrets";
 
 async function ownKiosk(form: FormData) {
     const op = await requireOrg();
@@ -35,6 +38,42 @@ export async function addKiosk(form: FormData) {
     });
     revalidatePath("/kiosks");
     redirect("/kiosks");
+}
+
+/**
+ * Adds a fridge from a pairing code made in Dock Optimizer: the code is traded for the fridge's
+ * kiosk key, which is stored here and never shown. A code for a fridge already here gives that
+ * fridge the new key, which is also how a revoked key is replaced.
+ */
+export async function addKioskByCode(form: FormData) {
+    const op = await requireOrg();
+    const back = (why: string) => redirect("/kiosks?codeError=" + encodeURIComponent(why));
+    const code = String(form.get("code") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (code.length !== 8) back("Type the 8-character code from Dock Optimizer.");
+    const traded = await tradePairingCode(code);
+    if (!traded.data) return back(traded.error ?? "That code didn't work.");
+    const { key, storageLocationId, storageLocationName } = traded.data;
+    const r = await dockCall<Catalog>(key, "GET", "/api/v1/kiosk/catalog");
+    if (r.status !== 200 || !r.data) return back(r.error ?? "The new key can't read its fridge's items.");
+    const name = String(form.get("name") ?? "").trim().slice(0, 80) || storageLocationName.slice(0, 80);
+    const existing = await db.kiosk.findFirst({ where: { orgId: op.org.id, active: true, doStorageLocationId: storageLocationId } });
+    const kiosk = existing
+        ? await db.kiosk.update({ where: { id: existing.id }, data: { doKeyCipher: encryptSecret(key), doLocationName: storageLocationName } })
+        : await db.kiosk.create({ data: { orgId: op.org.id, name, doKeyCipher: encryptSecret(key), doStorageLocationId: storageLocationId, doLocationName: storageLocationName } });
+    revalidatePath("/kiosks");
+    redirect(`/kiosks?added=${kiosk.id}`);
+}
+
+/**
+ * The operator is on the fridge's own iPad: make this browser the fridge's screen. They are signed
+ * out here, so the person at the fridge can't reach the portal from it.
+ */
+export async function useThisScreen(form: FormData) {
+    const kiosk = await ownKiosk(form);
+    const token = randomToken(32);
+    await db.kiosk.update({ where: { id: kiosk.id }, data: { deviceTokenHash: sha256Hex(token), pairedAt: new Date(), pairingCodeHash: null, pairingExpiresAt: null } });
+    (await cookies()).set(KIOSK_COOKIE, token, KIOSK_COOKIE_OPTIONS);
+    await signOut({ redirectTo: "/kiosk" });
 }
 
 export async function replaceKey(form: FormData) {
