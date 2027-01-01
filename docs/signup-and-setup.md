@@ -284,3 +284,27 @@ How the predictions are counted:
 
 Before the DO methods exist, both operators still do the DO screens from the walk for locations and
 items, so the gain before then is mostly in words, defaults and the preview.
+
+## Built so far (2026-12-31)
+
+Walked locally against DO staging with two new operators, a nonprofit in Singapore and a business in
+Malaysia, plus the two operators from the first walk. Each new operator reached the checklist in
+6 screens, 5 inputs and 5 clicks (sign-up, the email, who runs it, how people get items, the checklist,
+the dashboard).
+
+- **Sign-up** with name and work email. The name waits in a short-lived cookie until the emailed
+  link signs the person in. The bare domain redirects to www, and the runbooks set `AUTH_URL` to www.
+- **Who runs this fridge?** Business or nonprofit, the name, and the country, which sets the currency.
+- **How do people get items?** A business defaults to pass and a nonprofit to free. The prices shown
+  are the ones above; free mode shows none, because it has no price yet.
+- **The checklist** is worked out from what exists, so a step done in DO or by an agent shows as
+  done. Orgs from before this change count as having answered, and go straight to it.
+- **Free taking at the kiosk.** "Start" opens the basket with no prices, and the receipt says
+  "Nothing to pay", with Undo. The first free take makes a "Guests at {fridge}" person in DO with the
+  staff-list key (external staff ID `GUESTS-{location}`). A whole-list staff import keeps that person
+  active. Checked in DO: takes 169 and 170 were recorded against it, and 170 was handed back by Undo.
+- **Nonprofit words** in the sidebar and on setup.
+
+Still to build: item paste and check (waits on a DO method; the step shows each fridge's items and
+links to DO's import), the staff list preview, the dashboard, and nonprofit words on the statement,
+where guest takes still appear under "On account".

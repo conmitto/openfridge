@@ -34,9 +34,10 @@ type Step =
     | { kind: "enrol"; sessionId: string }
     | { kind: "shop"; mode: "pass"; sessionId: string; name: string }
     | { kind: "shop"; mode: "card" }
+    | { kind: "shop"; mode: "free"; sessionId: string }
     | { kind: "pay"; sessionId: string; clientSecret: string; total: number }
     | { kind: "recording"; sessionId: string }
-    | { kind: "done"; sessionId: string; name: string | null; paid: boolean; receipt: Receipt };
+    | { kind: "done"; sessionId: string; name: string | null; paid: boolean; free: boolean; receipt: Receipt };
 
 const SHOP_IDLE_MS = 60_000;
 const PAY_IDLE_MS = 180_000;
@@ -44,12 +45,15 @@ const RECEIPT_MS = 8_000;
 const OFFLINE_RETRY_MS = 30_000;
 
 export default function KioskScreen({
-    kioskName, locationName, currency, passesEnabled, cardKey, cameraEnabled, items, catalogError, keyRefused = false,
+    kioskName, locationName, currency, passesEnabled, freeEnabled = false, nonprofit = false, cardKey, cameraEnabled, items, catalogError, keyRefused = false,
 }: {
     kioskName: string;
     locationName: string;
     currency: string;
     passesEnabled: boolean;
+    /** Anyone may take without paying; the take is recorded against the fridge's guests. */
+    freeEnabled?: boolean;
+    nonprofit?: boolean;
     /** The Stripe publishable key when card payments are on and set up, else null. */
     cardKey: string | null;
     cameraEnabled: boolean;
@@ -191,6 +195,15 @@ export default function KioskScreen({
         setStep({ kind: "shop", mode: "card" });
     }
 
+    async function startFree() {
+        setStep({ kind: "checking" });
+        setMessage(null);
+        touch();
+        const r = await post("/api/kiosk/free", {});
+        if (r.ok) setStep({ kind: "shop", mode: "free", sessionId: String(r.json.sessionId) });
+        else reset(String(r.json.error ?? "That didn't work. Try again."));
+    }
+
     // Dock Optimizer said no (sold out, gone, repriced): say it with item names, and reload the
     // shelf so the basket can be fixed against what is really there.
     function refused(error: string) {
@@ -214,7 +227,7 @@ export default function KioskScreen({
         }
         const r = await post("/api/kiosk/take", { sessionId: step.sessionId, lines });
         setBusy(false);
-        if (r.ok) setStep({ kind: "done", sessionId: step.sessionId, name: step.name, paid: false, receipt: r.json as unknown as Receipt });
+        if (r.ok) setStep({ kind: "done", sessionId: step.sessionId, name: step.mode === "pass" ? step.name : null, paid: false, free: step.mode === "free", receipt: r.json as unknown as Receipt });
         else if (r.status === 410) reset(String(r.json.error));
         else refused(String(r.json.error ?? "That couldn't be recorded."));
     }
@@ -229,7 +242,7 @@ export default function KioskScreen({
         for (let attempt = 0; attempt < 4; attempt++) {
             const r = await post("/api/kiosk/card/confirm", { sessionId });
             if (r.ok) {
-                setStep({ kind: "done", sessionId, name: null, paid: true, receipt: r.json as unknown as Receipt });
+                setStep({ kind: "done", sessionId, name: null, paid: true, free: false, receipt: r.json as unknown as Receipt });
                 return;
             }
             if (!r.json.retry) return reset(String(r.json.error ?? "That couldn't be recorded. Ask the facility manager."));
@@ -251,7 +264,7 @@ export default function KioskScreen({
         setBusy(true);
         setMessage(null);
         const r = await post("/api/kiosk/undo", { sessionId: step.sessionId });
-        if (r.ok) reset(step.paid ? "Undone. Your card has been refunded." : "Undone. Nothing was added to your statement.", true);
+        if (r.ok) reset(step.paid ? "Undone. Your card has been refunded." : step.free ? "Undone." : "Undone. Nothing was added to your statement.", true);
         else {
             setBusy(false);
             setMessage(String(r.json.error ?? "That couldn't be undone."));
@@ -266,6 +279,14 @@ export default function KioskScreen({
     const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
     const cartTotal = items.reduce((sum, i) => sum + (cart[i.sku] ?? 0) * (i.unitPrice ?? 0), 0);
     const cardMode = step.kind === "shop" && step.mode === "card";
+    const freeMode = step.kind === "shop" && step.mode === "free";
+    const passWord = nonprofit ? "pass" : "staff pass";
+    const headline = keyRefused ? "This fridge is closed" : catalogError ? "This fridge is offline"
+        : passesEnabled ? `Tap your ${passWord}` : freeEnabled ? "Take what you need" : "Take what you like";
+    const subline = keyRefused ? "Please tell the facility manager: it needs a new Dock Optimizer key."
+        : catalogError ? "It will come back by itself. Please try again in a minute."
+        : passesEnabled ? "Hold it against the reader, then choose what you take."
+        : freeEnabled ? "Choose your items, then tap Done." : "Choose your items, then pay by card.";
 
     return (
         <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", padding: 24, gap: 20 }}>
@@ -290,15 +311,24 @@ export default function KioskScreen({
                         <p role="status" style={{ fontSize: 28, fontWeight: 700, color: "var(--accent-emerald)", margin: 0 }}>Hello!</p>
                     )}
                     <h1 style={{ fontSize: 44, fontWeight: 800, margin: 0 }}>
-                        {step.kind === "checking" ? "One moment…" : keyRefused ? "This fridge is closed" : catalogError ? "This fridge is offline" : passesEnabled ? "Tap your staff pass" : "Take what you like"}
+                        {step.kind === "checking" ? "One moment…" : headline}
                     </h1>
                     <p style={{ fontSize: 20, color: "var(--text-secondary)", margin: 0 }}>
-                        {keyRefused ? "Please tell the facility manager: it needs a new Dock Optimizer key." : catalogError ? "It will come back by itself. Please try again in a minute." : passesEnabled ? "Hold it against the reader, then choose what you take." : "Choose your items, then pay by card."}
+                        {subline}
                     </p>
-                    {cardKey && step.kind === "idle" && !catalogError && (
-                        <button className={passesEnabled ? "btn-secondary" : "btn-primary"} onClick={startCard} style={{ minHeight: 64, fontSize: 20, padding: "0 40px", marginTop: 16 }}>
-                            {passesEnabled ? "No pass? Pay by card" : "Start"}
-                        </button>
+                    {step.kind === "idle" && !catalogError && !keyRefused && (freeEnabled || cardKey) && (
+                        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", marginTop: 16 }}>
+                            {freeEnabled && (
+                                <button className={passesEnabled ? "btn-secondary" : "btn-primary"} onClick={startFree} style={{ minHeight: 64, fontSize: 20, padding: "0 40px" }}>
+                                    {passesEnabled ? "No pass? Take what you need" : "Start"}
+                                </button>
+                            )}
+                            {cardKey && (
+                                <button className={passesEnabled || freeEnabled ? "btn-secondary" : "btn-primary"} onClick={startCard} style={{ minHeight: 64, fontSize: 20, padding: "0 40px" }}>
+                                    {passesEnabled ? "No pass? Pay by card" : freeEnabled ? "Pay by card" : "Start"}
+                                </button>
+                            )}
+                        </div>
                     )}
                     {catalogError && <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>The item list didn&apos;t load: {catalogError}</p>}
                     {passesEnabled && <input
@@ -352,9 +382,9 @@ export default function KioskScreen({
                             return (
                                 <div key={i.sku} className="glass-card" style={{ padding: 16, display: "grid", gap: 8 }}>
                                     <div style={{ fontWeight: 700, fontSize: 18 }}>{i.name}</div>
-                                    <div style={{ color: "var(--text-secondary)" }}>
+                                    {!freeMode && <div style={{ color: "var(--text-secondary)" }}>
                                         {cardMode && i.unitPrice === null ? "Not sold by card" : formatMoney(i.unitPrice, currency)}
-                                    </div>
+                                    </div>}
                                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                                         <button aria-label={`One less ${i.name}`} className="btn-secondary" onClick={() => change(i.sku, -1, max)} disabled={n === 0} style={{ minWidth: 56, minHeight: 56 }}><Minus /></button>
                                         <span style={{ fontSize: 24, fontWeight: 700, minWidth: 32, textAlign: "center" }} aria-live="polite">{n}</span>
@@ -367,7 +397,7 @@ export default function KioskScreen({
                     <footer style={{ marginTop: "auto", display: "flex", gap: 12, alignItems: "center" }}>
                         <button className="btn-secondary" onClick={onCancel} style={{ minHeight: 64, fontSize: 18, padding: "0 24px" }}>Cancel</button>
                         <div style={{ flex: 1, textAlign: "right", fontSize: 20 }}>
-                            {cartCount} item{cartCount === 1 ? "" : "s"} · {formatMoney(cartTotal, currency)}
+                            {cartCount} item{cartCount === 1 ? "" : "s"}{freeMode ? "" : ` · ${formatMoney(cartTotal, currency)}`}
                         </div>
                         <button className="btn-primary" onClick={onDone} disabled={busy || cartCount === 0} style={{ minHeight: 64, fontSize: 20, padding: "0 32px" }}>
                             {busy ? (cardMode ? "One moment…" : "Saving…") : cardMode ? "Pay" : "Done"}
@@ -396,12 +426,12 @@ export default function KioskScreen({
                         {step.receipt.lines.map((l) => (
                             <div key={l.sku} style={{ display: "flex", justifyContent: "space-between", fontSize: 18 }}>
                                 <span>{l.quantity} × {l.name}</span>
-                                <span>{formatMoney(l.amount, currency)}</span>
+                                {!step.free && <span>{formatMoney(l.amount, currency)}</span>}
                             </div>
                         ))}
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16, fontSize: 22, fontWeight: 700, borderTop: "1px solid var(--border-subtle)", paddingTop: 12 }}>
-                            <span>{step.paid ? "Paid by card" : "Added to your monthly statement"}</span>
-                            <span data-testid="receipt-total">{formatMoney(step.receipt.total, currency)}</span>
+                            <span>{step.paid ? "Paid by card" : step.free ? "Nothing to pay" : "Added to your monthly statement"}</span>
+                            {!step.free && <span data-testid="receipt-total">{formatMoney(step.receipt.total, currency)}</span>}
                         </div>
                         <div style={{ display: "flex", gap: 12 }}>
                             <button className="btn-secondary" onClick={onUndo} disabled={busy} style={{ flex: 1, minHeight: 56, fontSize: 18 }}>

@@ -155,7 +155,8 @@ export function isStillSaving(res: { status: number; error: string | null }): bo
  * badge. A pass linked in this same session was vouched for only by the staff ID typed at the
  * screen, on trust, so the take says so.
  */
-export function identifiedBy(s: { enrolAttempts: number }): IdentifiedBy {
+export function identifiedBy(s: { enrolAttempts: number; mode?: string }): IdentifiedBy {
+    if (s.mode === "free") return "none"; // anyone at a free fridge: no one was identified
     return s.enrolAttempts > 0 ? "staff_id" : "badge";
 }
 

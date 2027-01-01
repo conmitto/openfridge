@@ -5,24 +5,14 @@ import { requireOperator } from "@/lib/operator";
 import { encryptSecret } from "@/lib/secrets";
 import { checkStaffKey } from "@/lib/staffKey";
 import { stripeConfigured } from "@/lib/stripe";
-
-const CURRENCIES = ["SGD", "USD", "MYR", "AUD", "GBP", "EUR"];
+import Link from "next/link";
+import { CURRENCIES, countryOf } from "@/lib/countries";
+import { loadSetup } from "@/lib/setup";
+import { kindOf, wordsFor } from "@/lib/words";
 
 export default async function SetupPage({ searchParams }: { searchParams: Promise<{ keyError?: string; saved?: string; modulesError?: string }> }) {
     const op = await requireOperator();
     const { keyError, saved, modulesError } = await searchParams;
-
-    async function createOrg(form: FormData) {
-        "use server";
-        const me = await requireOperator();
-        if (me.org) redirect("/dashboard");
-        const name = String(form.get("name") ?? "").trim().slice(0, 120);
-        const currency = String(form.get("currency") ?? "SGD");
-        if (!name || !CURRENCIES.includes(currency)) redirect("/dashboard");
-        await db.org.create({ data: { name, currency, members: { create: { userId: me.userId, role: "owner" } } } });
-        revalidatePath("/", "layout");
-        redirect("/dashboard");
-    }
 
     async function saveSettings(form: FormData) {
         "use server";
@@ -49,34 +39,20 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         const on = (name: string) => form.get(name) === "on";
         const passesEnabled = on("passes");
         const cardEnabled = on("card");
-        if (!passesEnabled && !cardEnabled) redirect("/dashboard?modulesError=1");
+        const freeEnabled = kindOf(me.org.kind) === "nonprofit" ? on("free") : me.org.freeEnabled;
+        if (!passesEnabled && !cardEnabled && !freeEnabled) redirect("/dashboard?modulesError=1");
         await db.org.update({
             where: { id: me.org.id },
-            data: { passesEnabled, cardEnabled, cameraEnabled: on("camera"), lockEnabled: on("lock") },
+            data: { passesEnabled, cardEnabled, freeEnabled, cameraEnabled: on("camera"), lockEnabled: on("lock"), modesChosenAt: me.org.modesChosenAt ?? new Date() },
         });
         revalidatePath("/dashboard");
         redirect("/dashboard?saved=1");
     }
 
-    if (!op.org) {
-        return (
-            <section style={{ maxWidth: 560, display: "grid", gap: 16 }}>
-                <h1 style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>Set up your organization</h1>
-                <p style={{ color: "var(--text-secondary)", margin: 0 }}>
-                    Open Fridge runs the kiosk screens. Your items, prices, stock and reports stay in your Dock Optimizer account.
-                </p>
-                <form action={createOrg} className="glass-card" style={{ padding: 24, display: "grid", gap: 12 }}>
-                    <label htmlFor="name" style={{ fontWeight: 600 }}>Organization name</label>
-                    <input id="name" name="name" required maxLength={120} className="input-dark" style={{ minHeight: 44 }} />
-                    <label htmlFor="currency" style={{ fontWeight: 600 }}>Currency on the kiosk</label>
-                    <select id="currency" name="currency" defaultValue="SGD" className="input-dark" style={{ minHeight: 44 }}>
-                        {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
-                    </select>
-                    <button className="btn-primary" style={{ minHeight: 44 }}>Create</button>
-                </form>
-            </section>
-        );
-    }
+    if (!op.org) redirect("/setup");
+    const setup = await loadSetup(op.org);
+    const w = wordsFor(op.org.kind);
+    const nonprofit = kindOf(op.org.kind) === "nonprofit";
 
     const kioskCount = await db.kiosk.count({ where: { orgId: op.org.id, active: true } });
     const cardHelp = stripeConfigured()
@@ -85,6 +61,15 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     return (
         <section style={{ maxWidth: 640, display: "grid", gap: 16 }}>
             <h1 style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>{op.org.name}</h1>
+            <p style={{ color: "var(--text-secondary)", margin: 0 }}>
+                {nonprofit ? "Nonprofit" : "Business"}{countryOf(op.org.country) ? ` · ${countryOf(op.org.country)!.name}` : ""}
+            </p>
+            {setup.next && (
+                <div className="glass-card" style={{ padding: 16, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }} data-testid="setup-progress">
+                    <span style={{ flex: 1 }}>Setup: {setup.done} of {setup.steps.length} done. Next: {setup.next.title}.</span>
+                    <Link href="/setup" className="btn-primary" style={{ minHeight: 40, padding: "8px 16px", textDecoration: "none" }}>Continue setup</Link>
+                </div>
+            )}
             <p style={{ color: "var(--text-secondary)", margin: 0 }}>
                 Items, prices, stock and reports live in Dock Optimizer (Inventory). In Dock Optimizer, Inventory, Settings, Kiosks,
                 make one kiosk key per fridge and one staff-list key, then paste them here and on the Kiosks page.
@@ -107,15 +92,19 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             </form>
             <form action={saveModules} className="glass-card" style={{ padding: 24, display: "grid", gap: 14 }}>
                 <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>What your kiosks offer</h2>
-                <Toggle name="passes" label="Staff passes" on={op.org.passesEnabled}
-                    help="People tap a pass and what they take goes on their monthly statement." />
+                <Toggle name="passes" label={w.pass + "es"} on={op.org.passesEnabled}
+                    help={`${nonprofit ? "Guests or staff tap" : "People tap"} a pass and what they take goes on a monthly statement.`} />
+                {(nonprofit || op.org.freeEnabled) && (
+                    <Toggle name="free" label="Free, we just track what's taken" on={op.org.freeEnabled}
+                        help="Anyone takes what they need and taps Done. Nothing is billed." />
+                )}
                 <Toggle name="card" label="Pay by card" on={op.org.cardEnabled}
                     help={cardHelp} />
                 <Toggle name="camera" label="Camera greeting" on={op.org.cameraEnabled}
                     help="The screen wakes and says hello when someone walks up. Nothing is recorded or sent anywhere." />
                 <Toggle name="lock" label="Smart lock" on={op.org.lockEnabled}
                     help="Opens the fridge door after a tap or a card payment. Not connected to a lock yet." />
-                {modulesError && <p role="alert" style={{ color: "var(--accent-rose)", margin: 0 }}>Keep staff passes or card payments on, or no one can take anything.</p>}
+                {modulesError && <p role="alert" style={{ color: "var(--accent-rose)", margin: 0 }}>Keep at least one way of taking on, or no one can take anything.</p>}
                 <button className="btn-primary" style={{ minHeight: 44 }}>Save</button>
             </form>
             <p style={{ margin: 0 }}>{kioskCount} kiosk{kioskCount === 1 ? "" : "s"} set up.</p>

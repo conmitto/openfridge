@@ -6,6 +6,7 @@ import { dockCall, type ConsumerPage } from "@/lib/dock";
 import { requireOrg } from "@/lib/operator";
 import { readStaffCsv } from "@/lib/csv";
 import { staffKeyOf } from "@/lib/staffKey";
+import { guestRow } from "@/lib/free";
 
 const back = (msg: string) => redirect("/staff?msg=" + encodeURIComponent(msg));
 
@@ -24,8 +25,13 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         if ((file as File).size > 2_000_000) back("That file is over 2 MB.");
         const { rows, error } = readStaffCsv(await (file as File).text());
         if (error) back(error);
+        const deactivateMissing = form.get("deactivateMissing") === "on";
+        // A whole-list import makes everyone not in it inactive: keep each free fridge's guest record in it.
+        const guests = deactivateMissing
+            ? (await db.kiosk.findMany({ where: { orgId: me.org.id, guestConsumerId: { not: null } } })).map(guestRow)
+            : [];
         const r = await dockCall<{ created: number; updated: number; deactivated: number; errors: string[] }>(
-            k!, "PUT", "/api/v1/consumers", { consumers: rows, deactivateMissing: form.get("deactivateMissing") === "on" });
+            k!, "PUT", "/api/v1/consumers", { consumers: [...rows, ...guests], deactivateMissing });
         if (!r.data) back(r.error ?? "Import failed.");
         const d = r.data!;
         back(`Imported: ${d.created} added, ${d.updated} updated, ${d.deactivated} made inactive` + (d.errors.length ? `. ${d.errors.length} rows skipped: ${d.errors.slice(0, 3).join("; ")}` : "."));

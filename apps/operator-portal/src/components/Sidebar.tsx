@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, LogOut, MonitorSmartphone, ReceiptText, Snowflake, Users } from "lucide-react";
+import { ListChecks, LogOut, MonitorSmartphone, ReceiptText, Settings, Snowflake, Users } from "lucide-react";
 
-const navItems = [
-    { href: "/dashboard", label: "Setup", icon: LayoutDashboard },
-    { href: "/kiosks", label: "Kiosks", icon: MonitorSmartphone },
-    { href: "/staff", label: "Staff and passes", icon: Users },
-    { href: "/statement", label: "Monthly statement", icon: ReceiptText },
-];
-
-export default function Sidebar({ orgName, email, logOut }: { orgName: string | null; email: string; logOut: () => Promise<void> }) {
+export default function Sidebar({ orgName, nonprofit = false, email, logOut }: { orgName: string | null; nonprofit?: boolean; email: string; logOut: () => Promise<void> }) {
     const pathname = usePathname();
+    const navItems = [
+        { href: "/setup", label: "Setup", icon: ListChecks },
+        { href: "/dashboard", label: "Settings", icon: Settings },
+        { href: "/kiosks", label: "Kiosks", icon: MonitorSmartphone },
+        { href: "/staff", label: nonprofit ? "Guests, staff and passes" : "Staff and passes", icon: Users },
+        { href: "/statement", label: nonprofit ? "What was taken" : "Monthly statement", icon: ReceiptText },
+    ];
     return (
         <aside style={{
             width: 240, minHeight: "100vh", background: "var(--bg-secondary)", borderRight: "1px solid var(--border-subtle)",

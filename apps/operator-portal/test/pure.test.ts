@@ -202,3 +202,44 @@ describe("statement with card sales", async () => {
         expect(rows[2]).toContain(`"","Card sale","","Card","Harbour Tower lobby","pi_A",159,`);
     });
 });
+
+describe("sign-up and setup", async () => {
+    const { setupSteps } = await import("@/lib/setupSteps");
+    const { countryOf, CURRENCIES } = await import("@/lib/countries");
+    const { wordsFor } = await import("@/lib/words");
+    const org = { kind: "business", country: "SG", currency: "SGD", passesEnabled: true, cardEnabled: false, freeEnabled: false, modesChosenAt: new Date(), staffKeyCipher: null };
+    const facts = { org, kiosks: 0, paired: 0, items: null, stripeReady: true };
+
+    it("sets the currency from the country", () => {
+        expect(countryOf("SG")?.currency).toBe("SGD");
+        expect(countryOf("MY")?.currency).toBe("MYR");
+        expect(countryOf("XX")).toBeNull();
+        expect(new Set(CURRENCIES).size).toBe(CURRENCIES.length);
+    });
+    it("asks for people only when passes or free taking are on, and payments only for card", () => {
+        expect(setupSteps(facts).map((s) => s.key)).toEqual(["org", "how", "fridge", "items", "people", "pair"]);
+        expect(setupSteps({ ...facts, org: { ...org, passesEnabled: false, cardEnabled: true } }).map((s) => s.key)).toEqual(["org", "how", "fridge", "items", "payments", "pair"]);
+        expect(setupSteps({ ...facts, org: { ...org, kind: "nonprofit", passesEnabled: false, freeEnabled: true } }).find((s) => s.key === "people")?.title).toBe("Guest record");
+    });
+    it("marks steps done from what exists, however it was done", () => {
+        const done = setupSteps({ ...facts, kiosks: 2, paired: 1, items: 4, org: { ...org, staffKeyCipher: "x" } });
+        expect(done.every((s) => s.done)).toBe(true);
+        expect(done.find((s) => s.key === "pair")?.summary).toBe("1 of 2 paired");
+        expect(setupSteps({ ...facts, org: { ...org, modesChosenAt: null } }).find((s) => s.key === "how")?.done).toBe(false);
+    });
+    it("uses nonprofit words for a nonprofit", () => {
+        expect(wordsFor("nonprofit").people).toBe("Guests and staff");
+        expect(wordsFor("nonprofit").amount).toBe("Value taken");
+        expect(wordsFor("business").people).toBe("Staff");
+        expect(wordsFor(null).people).toBe("Staff");
+    });
+});
+
+describe("free taking", async () => {
+    const { identifiedBy } = await import("@/lib/tap");
+    it("records a free take as no one identified", () => {
+        expect(identifiedBy({ enrolAttempts: 0, mode: "free" })).toBe("none");
+        expect(identifiedBy({ enrolAttempts: 1, mode: "pass" })).toBe("staff_id");
+        expect(identifiedBy({ enrolAttempts: 0, mode: "pass" })).toBe("badge");
+    });
+});

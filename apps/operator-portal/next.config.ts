@@ -13,6 +13,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
     output: "standalone",
     poweredByHeader: false,
+    // One host for everything: a sign-in link, its cookie and the page that opens it must agree, so
+    // the bare domain sends every path to www. AUTH_URL is set to the www address in production.
+    async redirects() {
+        return [{ source: "/:path*", has: [{ type: "host", value: "open-fridge.com" }], destination: "https://www.open-fridge.com/:path*", permanent: true }];
+    },
     async headers() {
         return [
             { source: "/:path*", headers: securityHeaders },

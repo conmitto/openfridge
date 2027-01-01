@@ -11,7 +11,7 @@ export async function currentKiosk() {
     if (!token) return null;
     const kiosk = await db.kiosk.findUnique({
         where: { deviceTokenHash: sha256Hex(token) },
-        include: { org: { select: { id: true, name: true, currency: true, staffKeyCipher: true, passesEnabled: true, cardEnabled: true, cameraEnabled: true, lockEnabled: true } } },
+        include: { org: { select: { id: true, name: true, currency: true, staffKeyCipher: true, passesEnabled: true, cardEnabled: true, freeEnabled: true, kind: true, cameraEnabled: true, lockEnabled: true } } },
     });
     return kiosk && kiosk.active ? kiosk : null;
 }

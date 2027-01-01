@@ -12,7 +12,7 @@ export default async function PortalLayout({ children }: { children: React.React
 
     return (
         <div style={{ display: "flex", minHeight: "100vh" }}>
-            <Sidebar orgName={op.org?.name ?? null} email={op.email} logOut={logOut} />
+            <Sidebar orgName={op.org?.name ?? null} nonprofit={op.org?.kind === "nonprofit"} email={op.email} logOut={logOut} />
             <main className="portal-main">{children}</main>
         </div>
     );

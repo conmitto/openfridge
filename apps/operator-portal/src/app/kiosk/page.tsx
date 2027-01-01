@@ -20,6 +20,8 @@ export default async function KioskPage() {
             locationName={res.data?.storageLocationName ?? kiosk.doLocationName}
             currency={currencyOf(res.data?.currency, kiosk.org.currency)}
             passesEnabled={kiosk.org.passesEnabled}
+            freeEnabled={kiosk.org.freeEnabled}
+            nonprofit={kiosk.org.kind === "nonprofit"}
             cardKey={kiosk.org.cardEnabled && stripeConfigured() ? stripePublishableKey() : null}
             cameraEnabled={kiosk.org.cameraEnabled}
             items={items}

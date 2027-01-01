@@ -34,7 +34,7 @@ Names only. No value belongs in this repository, a PR or a chat.
 | `DATABASE_URL` | yes | The app's connection string, as `openfridge_app` | Azure SQL server `openfridge-sql`, database `OpenFridge`; password set when `create-users.sql` runs |
 | `DATABASE_URL` (release only) | yes | The same, as `openfridge_migrate`. Used by `db-migrate.sh`, never given to the app | Same |
 | `AUTH_SECRET` | yes | Signs sign-in sessions | `openssl rand -base64 32`, made on the day |
-| `AUTH_URL` | no | `https://open-fridge.com` (or `https://www.open-fridge.com` if `www` stays the main address) | Fixed |
+| `AUTH_URL` | yes | `https://www.open-fridge.com`. The bare domain redirects every path to www, so sign-in links must be built on www | Fixed |
 | `AUTH_TRUST_HOST` | no | `true`, because Container Apps sits behind a proxy | Fixed |
 | `OF_ENCRYPTION_KEY` | yes | Encrypts the stored Dock Optimizer keys | `openssl rand -base64 32`. Back it up: losing it means re-entering every key |
 | `BADGE_HMAC_KEY` | yes | Keys the hash of a staff pass | `openssl rand -base64 32`. **Never change it** once passes are linked; back it up |

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { auth, signIn } from "@/auth";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ sent?: string; error?: string }> }) {
@@ -36,6 +37,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                             <button className="btn-secondary" style={{ minHeight: 48, width: "100%" }}>Continue with Google</button>
                         </form>
                     )}
+                    <p style={{ margin: 0, fontSize: 14 }}>New to Open Fridge? <Link href="/signup">Set up an account</Link></p>
                 </>
             )}
         </div>

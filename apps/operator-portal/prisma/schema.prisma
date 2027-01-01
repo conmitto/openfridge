@@ -76,6 +76,14 @@ model Org {
   cameraEnabled  Boolean      @default(false)
   // A stub until a lock adapter exists: see docs/smart-lock.md.
   lockEnabled    Boolean      @default(false)
+  // Nonprofits may also let people take for free: the take is recorded, nothing is billed.
+  freeEnabled    Boolean      @default(false)
+  // "business" or "nonprofit": changes words and defaults, not Open Fridge's price.
+  kind           String       @default("business") @db.VarChar(12)
+  // ISO 3166 alpha-2, chosen at sign-up; it set the currency.
+  country        String?      @db.VarChar(2)
+  // When "How do people get items?" was answered, so setup knows the step is done.
+  modesChosenAt  DateTime?
   createdAt      DateTime     @default(now())
   members        Membership[]
   kiosks         Kiosk[]
@@ -111,6 +119,8 @@ model Kiosk {
   pairedAt            DateTime?
   pairingCodeHash     String?      @db.VarChar(64)
   pairingExpiresAt    DateTime?
+  // Free takes are recorded in Dock Optimizer against one "Guests at {fridge}" person per fridge.
+  guestConsumerId     Int?
   active              Boolean      @default(true)
   createdAt           DateTime     @default(now())
   org                 Org          @relation(fields: [orgId], references: [id], onDelete: Cascade)
@@ -128,7 +138,7 @@ model TapSession {
   // open → taken → undone (from the receipt) | cancelled | expired; enrolling → open after a badge link;
   // a card session that was charged but could not be recorded ends refunded
   status          String    @db.VarChar(12)
-  // "pass" (a person on the staff list) or "card" (anyone, paying at the screen)
+  // "pass" (a person on the staff list), "card" (anyone, paying at the screen) or "free" (anyone, nothing billed)
   mode            String    @default("pass") @db.VarChar(8)
   // Card only: the Stripe PaymentIntent for this session's basket.
   paymentIntentId String?   @unique @db.VarChar(100)

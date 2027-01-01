@@ -30,7 +30,7 @@ Everything below assumes B, in `centralus` to sit near Dock Optimizer, whose API
    - Ingress external, HTTPS only, target port 3000.
    - At least one replica, so a kiosk tap never waits for a cold start.
    - Secrets: `DATABASE_URL` (as `openfridge_app`), `AUTH_SECRET`, `OF_ENCRYPTION_KEY`, `BADGE_HMAC_KEY`, `EMAIL_SERVER`, `EMAIL_FROM`, and `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` if Google sign-in is wanted.
-   - Plain settings: `AUTH_URL=https://open-fridge.com`, `DOCK_OPTIMIZER_BASE_URL` set to the production Dock Optimizer URL (staging's for a test deployment).
+   - Plain settings: `AUTH_URL=https://www.open-fridge.com` (the bare domain redirects to www), `DOCK_OPTIMIZER_BASE_URL` set to the production Dock Optimizer URL (staging's for a test deployment).
 7. **SQL firewall**: the Container Apps environment's outbound IP as a rule on `openfridge-sql`. With option A this would have to be a database-level rule (`sp_set_database_firewall_rule`), never a server-level one.
 8. **Email for sign-in links**: SMTP from a provider of your choice, or a new Azure Communication Services email resource with its own sender domain (`open-fridge.com`). Reusing `dockoptimizeremailservice` would tie the two together.
 9. **Custom domain**: `open-fridge.com` pointed at the container app with a managed certificate. Today it points at Vercel.
